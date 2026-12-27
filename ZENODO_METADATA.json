@@ -1,0 +1,36 @@
+{
+  "metadata": {
+    "title": "The optimal two-lid convex body: exact minimum of F^3/V^2 and uniqueness of the rotated curved-triangle can",
+    "upload_type": "publication",
+    "publication_type": "preprint",
+    "publication_date": "2026-12-27",
+    "creators": [
+      {
+        "name": "Russell, Alexander J. D.",
+        "orcid": "0009-0005-1759-4460"
+      }
+    ],
+    "description": "Answering Volume I, Question 20, Part 3 of Forgotten Open Questions I (the continuous two-plane limit of Ernst Steinitz's 1927 to 1928 prism isoperimetric problem), we determine the unrestricted minimum of the isoperimetric quotient F^3/V^2 over all compact convex bodies in R^3 with nonempty interior whose extreme points lie in two parallel planes (allowing arbitrary lid shapes, lateral shifts, separations, and degenerate lids), and classify all equality cases. We prove that the exact global minimum is K_* = 729 b_*^2 M_{k_*}(v_*), with 165.25646134 < K_* < 165.25646136 (strictly below the circular cylinder value 54 pi ~ 169.6460; numerically 165.25646134806...), where (b_*, u_*) is the unique root of an explicit two-equation elliptic-integral system on [0.630, 0.639] x (0, 1). Every global minimizer is, up to Euclidean similarity and exchange of the two parallel planes, the unique body formed by two congruent strictly convex curved triangles rotated by pi/3 relative to each other and joined by six developable conical patches. All finite rational and IEEE-754 outward-rounded interval-arithmetic inequalities are independently compiled and verified from source by eight self-contained Python and C++20 modules.",
+    "access_right": "open",
+    "license": "cc-by-4.0",
+    "keywords": [
+      "isoperimetric inequality",
+      "convex bodies",
+      "two parallel planes",
+      "Steinitz prism problem",
+      "support functions",
+      "rotated curved triangles",
+      "rigorous interval arithmetic"
+    ],
+    "language": "eng",
+    "version": "1.0.0",
+    "related_identifiers": [
+      {
+        "identifier": "https://github.com/AlexxRussell/steinitz-1928-optimal-two-lid-can/releases/tag/v1.0.0",
+        "relation": "isSupplementedBy",
+        "scheme": "url"
+      }
+    ],
+    "notes": "Archived snapshot of release v1.0.0 from https://github.com/AlexxRussell/steinitz-1928-optimal-two-lid-can."
+  }
+}

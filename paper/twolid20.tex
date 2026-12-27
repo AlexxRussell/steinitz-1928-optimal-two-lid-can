@@ -1,0 +1,743 @@
+\documentclass[11pt,a4paper]{amsart}
+
+\usepackage[margin=2.6cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\allowdisplaybreaks[4]
+\usepackage{booktabs}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=blue!55!black,urlcolor=blue!55!black]{hyperref}
+
+\hypersetup{
+  pdftitle={The Optimal Two-Lid Convex Body: Exact Minimum of the Isoperimetric Quotient and Uniqueness of the Rotated Curved-Triangle Can},
+  pdfauthor={Alexander J. D. Russell},
+  pdfkeywords={isoperimetric inequality, convex bodies, two parallel planes, Steinitz prism problem, support functions, interval arithmetic},
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\cA}{\mathcal{A}}
+\newcommand{\cB}{\mathcal{B}}
+\newcommand{\cD}{\mathcal{D}}
+\newcommand{\cI}{\mathcal{I}}
+\newcommand{\cJ}{\mathcal{J}}
+\newcommand{\cK}{\mathcal{K}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\atan}{\operatorname{atan2}}
+\newcommand{\one}{\mathbf{1}}
+
+\title[The Optimal Two-Lid Convex Body]{The Optimal Two-Lid Convex Body: Exact Minimum of $F^3/V^2$ and Uniqueness of the Rotated Curved-Triangle Can}
+
+\author{Alexander J. D. Russell}
+\date{27 December 2026}
+
+\subjclass[2020]{52A40, 52A15, 49Q10, 65G30}
+\keywords{isoperimetric quotient, convex hull between parallel planes, support functions, Steinitz prism problem, rotated curved triangles, rigorous interval arithmetic}
+
+\begin{document}
+
+\begin{abstract}
+Let $K \subset \R^3$ be a compact convex body with nonempty interior whose extreme points all lie in two parallel planes, with total surface area $F$ (including the two lids) and volume $V$. Answering Volume~I, Question~20, Part~3 of \emph{Forgotten Open Questions I}, we determine the unrestricted minimum of the isoperimetric quotient $\cK(K) = F^3/V^2$ over this class (allowing arbitrary lid shapes, lateral shifts, separations, and degenerate lower-dimensional lids) and classify all global minimizers. We prove that the exact minimum is
+\[
+ \cK_* = 729\,b_*^2\,M_{k_*}(v_*), \qquad 165.25646134 < \cK_* < 165.25646136,
+\]
+strictly below the circular cylinder value $54\pi \approx 169.6460$, where $(b_*,u_*)$ is the unique solution of an explicit two-equation elliptic-integral system on $[0.630,0.639]\times(0,1)$ (numerically $\cK_* = 165.25646134806\dots$). Every global minimizer is, up to Euclidean similarity and exchange of the two planes, the unique body formed by two congruent curved triangles rotated by $\pi/3$ relative to each other and joined by six developable conical patches. The proof combines convex-analytic existence and second-variation overlap bounds (yielding finite alternating curvature supports), an atom-exclusion argument eliminating all straight lid edges, a global energy-deficit reduction showing the common invariant $T \le 1$, and a signed pair-action summation whose finite-dimensional inequalities are certified by self-contained exact rational and IEEE-754 outward-rounded interval-arithmetic verifiers.
+\end{abstract}
+
+\maketitle
+\begin{center}
+\vspace{-0.8em}
+{\footnotesize \textsc{ORCID:} \href{https://orcid.org/0009-0005-1759-4460}{0009-0005-1759-4460}}
+\end{center}
+\vspace{0.5em}
+
+\section{Introduction and main theorem}\label{sec:intro}
+
+In his two-part memoir \emph{\"Uber isoperimetrische Probleme bei konvexen Polyedern} \cite{Steinitz1927,Steinitz1928}, Ernst Steinitz studied the isoperimetric quotient $\cK(K)=F^3/V^2$ for convex polyhedra of prescribed combinatorial type, refuting Steiner's prism conjecture for every $n$-gonal prism with $n \ge 8$ (see also Goldberg \cite{Goldberg1935} for $n=4$ and the general polyhedral theory). Taking the $n \to \infty$ limit of polyhedra with two parallel polygonal bases joined by a developable lateral sheet leads directly to the continuous two-lid isoperimetric problem posed as Part~3 of Question~20 in \emph{Forgotten Open Questions I} \cite{FOQ1}: among all compact convex bodies $K \subset \R^3$ with nonempty interior whose extreme points lie in two parallel planes, what is the minimum of $\cK(K)=F^3/V^2$, is the rotated curved-triangle body with $\cK \approx 165.256461$ optimal, and which bodies attain the minimum?
+
+Whereas the optimal right circular cylinder gives $\cK = 54\pi \approx 169.646003$, a three-fold antipodal perturbation of the top and bottom lids lowers $\cK$ strictly below $54\pi$, and a symmetric pair of curved triangles twisted by $60^\circ$ achieves $\cK \approx 165.256461$ (about $0.870\%$ less surface area for the same volume than the best cylindrical can). In this paper we resolve Part~3 completely and unconditionally over the entire unrestricted two-plane class, including arbitrary lid shapes, relative horizontal translations, size ratios, plane separations, and degenerate (point or segment) lids.
+
+\begin{theorem}[Optimal two-lid convex body]\label{thm:main}
+Let $\mathcal{C}_2$ be the class of all compact convex bodies $K \subset \R^3$ with nonempty interior whose extreme points lie in two parallel planes, with total surface area $F(K)$ (including both plane sections) and volume $V(K)$. Then:
+\begin{enumerate}
+\item The functional $\cK(K) = F(K)^3/V(K)^2$ attains its global minimum on $\mathcal{C}_2$.
+\item With the odd primitives $\tau_k, M_k, N_k$ of \eqref{eq:primitives} and the symmetric two-equation system \eqref{eq:sym-sys} for $n_0=3$ ($B_0=\pi/6$, $t_0=\tan B_0=1/\sqrt{3}$), there is a unique root $(b_*,u_*)$ with $b_*\in[0.630,0.639]$ and $0<d_0<\pi/6$, satisfying
+\begin{align*}
+ 0.633461353141 &< b_* < 0.633461353145, &
+ 0.12157797159 &< u_* < 0.12157797162,\\
+ 0.63646997303 &< z_* < 0.63646997305, &
+ 0.95373556389 &< T_* < 0.95373556394.
+\end{align*}
+The exact global minimum of $\cK$ on $\mathcal{C}_2$ is
+\[
+ \cK_* := \min_{K\in\mathcal{C}_2} \frac{F(K)^3}{V(K)^2}
+ = 729\,b_*^2\,M_{k_*}(v_*),
+ \qquad 165.25646134 < \cK_* < 165.25646136.
+\]
+\item Every global minimizer $K \in \mathcal{C}_2$ is, up to Euclidean similarity and exchange of the two parallel planes, the unique body constructed in Section~\ref{sec:sym} from two congruent strictly convex curved triangles rotated by $\pi/3$ relative to each other and joined by six developable conical patches.
+\end{enumerate}
+\end{theorem}
+
+High-precision evaluation of the defining equations \eqref{eq:sym-sys} to $48$ decimal digits (independently verified in \texttt{replay/triangle/reconstruct.py}) yields $\cK_* = 165.25646134806051214531\dots$, $b_* = 0.63346135314264623123\dots$, and $u_* = 0.12157797160553244250\dots$.
+
+\subsection*{Overview of the proof and global notation}
+
+The proof proceeds in five stages, mirrored by Sections~\ref{sec:existence}--\ref{sec:lowT}, with all finite numerical and interval-arithmetic verifications summarized in Section~\ref{sec:cert}:
+\begin{enumerate}
+\item \emph{Existence, multiplier range, and finite alternating curvature structure (Section~\ref{sec:existence}):} By Blaschke selection, a global minimizer exists in $\mathcal{C}_2$. A second-variation overlap inequality forces the curvature supports $K_\pm$ of the two lids to be disjoint finite unions of alternating closed intervals and isolated atoms, with smooth positive density and exact first integral on every nondegenerate arc.
+\item \emph{Elimination of straight lid edges (Section~\ref{sec:no-atoms}):} Using the contact potentials $U_\pm$, a moving-normal first-variation lemma gives an exact universal constant $E$ around the whole circle. Comparing an explicit rational $96$-gon upper bound ($\cK<165.27$) with a $10$-step Fourier bootstrap and an exact rational box cover ($1{,}257$ boxes) rules out every isolated curvature atom on either lid. Thus every active component is a regular curved arc.
+\item \emph{Junction law, exact arc evolution, and symmetric construction (Section~\ref{sec:junction}):} Varying the exposed opposite vertices $q_i$ fixes a unique common translation, the junction law $2CH_i=x(n_1)+x(n_2)$, the global invariant $T=-2CE=C^2|q_i|^2-2Ck_i$, exact odd primitives $(\tau_k,M_k,N_k)$, and the symmetric $n_0=3$ curved-triangle minimizer achieving $\cK_*$.
+\item \emph{Exclusion of the large-invariant branch $T > 1$ (Section~\ref{sec:highT}):} A refined rational $768$-gon cutoff ($\cK < 165.257$) and a certified scalar cover force $b \in (0.630,0.639)$ and $T < 1.112$. Designing a piecewise real-analytic vertex weight $\gamma(b,t_{\mathrm{ex}},k)$ that annihilates the signed pair functional $S_p$ identically on the zero-width face $u=0$, we prove $S_p > 0$ on every gap with $T>1$ via derivative and centered interval covers, contradicting $\sum S_p = \frac{2}{243b^2}(\cK-165.257)<0$. Hence $T \le 1$.
+\item \emph{Global signed pair summation on $T \le 1$ and uniqueness (Section~\ref{sec:lowT}):} Under $T \le 1$, variance and mixed-area estimates restrict every gap to a compact $4$-parameter domain $\cD$. Using the exact signed-action differential and a discontinuous vertex weight $\gamma(k) = 0.049\,\one_{\{k<0\}}$, certified interval covers establish four inequalities for the gap deficit $D_p$ with $\sum D_p = 2\pi(\cK-\cK_*)$. Global summation forces every vertex into the region $k \ge 0.107$, rules out $2$ and $4$ steps, and proves $D_p \ge (L_*-\cK_*)(\chi-\pi/3)$ with strict equality only at the unique triangular root of Theorem~\ref{thm:main}.
+\end{enumerate}
+
+To keep notation completely uniform throughout the paper, we fix the following symbols globally. After scaling a body $K \in \mathcal{C}_2$ so that its two parallel planes lie at heights $z=+1$ and $z=-1$, write $\theta \in \R/(2\pi\mathbb{Z})$ for the planar normal angle, $n(\theta)=(\cos\theta,\sin\theta)$, $t_n(\theta)=n'(\theta)=J_0 n(\theta)$ where $J_0$ is the positive quarter-turn, and $L=1+\partial_\theta^2$. All unmarked integrals are taken over $\R/(2\pi\mathbb{Z})$ with Lebesgue measure $d\theta$. Let $h_\pm=h\pm g$ be the planar support functions of the top ($z=+1$) and bottom ($z=-1$) lids, and set
+\begin{gather*}
+ \mu = Lh,\qquad \nu = Lg,\qquad \rho_\pm = \mu \pm \nu = Lh_\pm,\qquad K_\pm = \supp\rho_\pm,\\
+ \cA(u) = \frac12\int u\,Lu,\qquad A = \cA(h),\qquad B = \cA(g),\qquad r = \sqrt{1+g^2},\qquad \alpha = \frac{g}{r},\\
+ \cI = \int r\,d\mu,\qquad M_{\mathrm{tot}} = \int r^{-1}\,d\mu,\qquad p = \int d\mu,\qquad W_v = \frac{V}{2},\qquad \cK = \frac{F^3}{V^2}.
+\end{gather*}
+We also fix the multiplier parameters
+\[
+ s = \frac{F}{V},\qquad b = \frac{2s}{9} = \frac{2F}{9V},\qquad a = 2b-1,\qquad C = 3b-1,\qquad D = 1-b,\qquad L_0 = CD,
+\]
+so that $C-D=2a$, and set $y_0 = -B/(3W_v)$ (note $y_0 > 0$ once $s < 3$, so $B = -3y_0 W_v$ and $\cB := -4B = 12y_0 W_v$). Subscripts $k$ on primitives $(\tau_k, M_k, N_k)$ always distinguish one-dimensional arc primitives from the total integral $M_{\mathrm{tot}}$.
+
+\section{Existence, multiplier range, and finite alternating structure}\label{sec:existence}
+
+In this section we prove existence of a global minimizer in $\mathcal{C}_2$ and establish its fundamental qualitative structure.
+
+\begin{theorem}[Existence and finite alternating curvature structure]\label{thm:struct}
+The functional $\cK(K)=F^3/V^2$ attains a global minimum on $\mathcal{C}_2$ strictly below $54\pi$. At every global minimizer, scaled by a Euclidean similarity so that the two parallel planes lie at heights $\pm 1$:
+\begin{enumerate}
+\item Both lid sections have strictly positive planar area, and the multiplier satisfies $1/2 < b < 2/3$ (equivalently $9/4 < s < 3$) with $y_0 \in (-1/4, 1/8)$.
+\item The curvature supports $K_+ = \supp\rho_+$ and $K_- = \supp\rho_-$ are disjoint finite unions of alternating closed intervals and isolated points, separated by open gaps of positive length less than $\pi$ on which both lids expose fixed vertices.
+\item On every nondegenerate component of active sign $\sigma \in \{+1,-1\}$ (setting $G = \sigma g$ and $X = G/r = \sigma\alpha$), there are no endpoint atoms, $X < a$ everywhere on the closed interval, the curvature measure $\rho_\sigma = 2\mu$ has smooth strictly positive density up to both endpoints from inside, and
+\begin{equation}\label{eq:arc-law}
+ \frac{d\mu}{d\theta} = \frac{1+G^2+(G')^2}{2r^3(a-X)},\qquad
+ (a-X)\bigl(1+G^2+(G')^2\bigr) = K_i = a + k_i > 0
+\end{equation}
+for a constant $k_i$ on component $i$.
+\item Every isolated point $\theta_0 \in K_\sigma$ is an atom of $\rho_\sigma$ (a straight edge of the $\sigma$-lid) satisfying $\sigma\alpha(\theta_0) \ge a$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+We divide the proof into five steps.
+
+\emph{Step 1: Existence and integral formulas.}
+By the Krein--Milman theorem, every $K \in \mathcal{C}_2$ is the convex hull of its two plane sections; conversely, the convex hull of two nonempty compact convex sets in distinct parallel planes lies in $\mathcal{C}_2$ whenever it has nonempty interior. Normalize a minimizing sequence to $V(K_m)=1$, so $F(K_m)$ is uniformly bounded. Let $d_m$ be the diameter of $K_m$ and $R_m$ the maximum distance of points of $K_m$ from the diameter line. A planar projection onto a plane containing the diameter and a point at distance $R_m$ contains a triangle of area $d_m R_m/2$, so Cauchy's projection formula gives $F(K_m) \ge d_m R_m$. By maximality of the diameter, $K_m$ lies between the two perpendicular planes through its diameter endpoints and inside the cylinder of radius $R_m$, so $1 = V(K_m) \le \pi d_m R_m^2 \le \pi F(K_m)^2 / d_m$. Thus $d_m \le \pi F(K_m)^2$ is uniformly bounded. Translating one diameter endpoint to the origin, Blaschke's selection theorem \cite{Schneider2014} yields convergent subsequences of the unit plane normal and the two compact convex sections; their convex hulls converge in Hausdorff metric to the convex hull $K$ of the limits. By continuity of volume and surface area under Hausdorff convergence, $V(K)=1$, the two limiting planes are distinct, and $K \in \mathcal{C}_2$ attains the minimum (degenerate lids remain allowed).
+
+Scale any minimizer $K$ to planes $z = \pm 1$. Recall the planar support calculus \cite{Schneider2014}: a continuous $2\pi$-periodic function $u$ is a planar support function if and only if $Lu \ge 0$ in the distributional sense (smoothly, $Lu$ is the tangential Hessian of the $1$-homogeneous extension, and the general case follows by circular mollification). Such functions are Lipschitz with $u' \in BV$. A finite signed measure $\sigma_0$ with zero first trigonometric moments ($\int n\,d\sigma_0 = 0$) has a periodic $L$-inverse given from a cut $\theta_0$ by $u(\theta) = \int_{\theta_0}^\theta \sin(\theta-\varphi)\,d\sigma_0(\varphi)$, unique up to a first harmonic $v_0\cdot n$. For polygons, summing support times edge length gives planar area $\cA(u)=\frac12\int u\,Lu$, which extends to all support functions by uniform approximation and weak convergence of curvature measures. Since $K$ has nonempty interior, an interior ball intersects some intermediate section in a disk, and convex combinations with a point of the opposite lid yield an interior disk in the middle section $z=0$, so $A > 0$.
+
+At height $z_0 \in [-1,1]$, the section of $K$ has support function $h + z_0 g$, so integrating the planar area $\cA(h+z_0 g) = A + 2z_0 \cA(h,g) + z_0^2 B$ over $z_0 \in [-1,1]$ gives $W_v = V/2 = A + B/3$. For polygonal lids, at each edge normal $\theta$ the exposed segments of the two lids have lengths $\rho_\pm\{\theta\} \ge 0$ and the supporting plane of $K$ has normal $(n(\theta),-g(\theta))/r(\theta)$, so the lateral trapezoid of parallel bases $\rho_\pm\{\theta\}$ has slant height $2r(\theta)$ and area $2r(\theta)\mu\{\theta\}$. Summing over normals and passing to the limit via polygonal approximation (including degenerate lids) yields
+\begin{equation}\label{eq:VF}
+ W_v = \frac{V}{2} = A + \frac{B}{3},\qquad \frac{F}{2} = A + B + \cI.
+\end{equation}
+Because $\rho_\pm = \mu \pm \nu \ge 0$, we have $|\nu| \le \mu$. Denoting the lid areas by $A_\pm = \cA(h_\pm) \ge 0$ and their mixed area by $A_{+-} = \cA(h_+,h_-) \ge 0$, we have $A=(A_++A_-+2A_{+-})/4$ and $B=(A_++A_--2A_{+-})/4$, whence $-A \le B \le A$ and $y_0 = -B/(3W_v) \in [-1/4, 1/2]$.
+
+To see $\min_{\mathcal{C}_2}\cK < 54\pi$, take $h(\theta)=1$ and $g(\theta)=\delta\cos(3\theta)$ with $0<\delta<1/8$ (so $Lh_\pm = 1 \mp 8\delta\cos(3\theta) > 0$). Then $A=\pi$, $B=-4\pi\delta^2$, and $\cI = \int\sqrt{1+\delta^2\cos^2(3\theta)}\,d\theta \le 2\pi + \frac{\pi}{2}\delta^2$, giving
+\[
+ \frac{\cK}{54\pi} \le \frac{(1 - 7\delta^2/6)^3}{(1 - 4\delta^2/3)^2} = 1 - \frac{5}{6}\delta^2 + O(\delta^4) < 1
+\]
+for small $\delta > 0$.
+
+\emph{Step 2: Multiplier range and positive lid areas.}
+Fix a minimizer and rescale only the half-height from $1$ to $z_1$ keeping the lids fixed: then $V$ scales linearly in $z_1$ and $r$ becomes $\sqrt{z_1^2 + g^2}$. Stationarity of $F^3/V^2$ at $z_1=1$ yields $3\cI'(1)V = 2F V'(1)$, i.e., $3\int r^{-1}d\mu = F$, so
+\begin{equation}\label{eq:Mtot}
+ M_{\mathrm{tot}} = \int r^{-1}\,d\mu = \frac{F}{3} = 3b W_v = \frac{2s}{3}W_v,\qquad \cK = \frac{243}{4}b^2 M_{\mathrm{tot}}.
+\end{equation}
+By Cauchy--Schwarz, planar isoperimetry $p^2 \ge 4\pi A$, and $\int g\,d\nu = 2B$,
+\[
+ M_{\mathrm{tot}}\cI \ge p^2 \ge 4\pi A,\qquad \cI(\cI - M_{\mathrm{tot}}) = \cI\int \frac{g^2}{r}\,d\mu \ge \Bigl(\int |g|\,d\mu\Bigr)^2 \ge \Bigl(\int g\,d\nu\Bigr)^2 = 4B^2.
+\]
+Adding gives $\cI^2 \ge 4\pi A + 4B^2$, so $\cI \ge 2|B|$ and hence $s = F/V = (A+B+\cI)/(A+B/3) \ge 1$. Using $A=(1+y_0)W_v$, $\cI=(s-1+2y_0)W_v$, and $2s^3 W_v = \cK < 54\pi$, the inequalities above become
+\begin{align*}
+ f(s,y_0) &:= (s-1)^2 + 4(s-1)y_0 - 32y_0^2 > \frac{4}{27}s^3(1+y_0),\\
+ s - 1 + 2y_0 &> \frac{2}{9}s^2(1+y_0),\\
+ \Delta(s,y_0) &:= (s/3 - 1 + 2y_0)(s - 1 + 2y_0) - 36y_0^2 \ge 0.
+\end{align*}
+In the second inequality, the difference $(s-1+2y_0)-\frac29 s^2(1+y_0)$ vanishes at $s=3$ for $y_0=0$ and for $s \ge 3$ satisfies $(s-1+2y_0)-\frac29 s^2(1+y_0) \le (s-1)-\frac29 s^2 = -\frac19(s-3)(2s-3) \le 0$ when $y_0 \ge 0$ (and its $s$-derivative $1-\frac49 s(1+y_0) \le 1-\frac49\cdot 3\cdot\frac34 = 0$ for all $y_0 \ge -1/4$ and $s\ge 3$, while at $s=3$ the difference is $2y_0 - 2y_0 = 0$), so $s < 3$. Completing the square in $y_0$ gives $f(s,y_0) \le \frac98(s-1)^2$, whereas $1+y_0 \ge 3/4$ gives $f > s^3/9$; since $(s-1)^2/s^3$ increases on $[1,3]$ with value $2/27 < 8/81$ at $s=3/2$, we get $s > 3/2$. Next, the maximum of $\Delta(s,y_0)$ over $y_0 \in \R$ is $(s/3-1)(s-1)+(4s/3-2)^2/32$, a convex quadratic taking values $-1/4$ at $s=3/2$ and $-9/32$ at $s=9/4$, hence strictly negative on $[3/2,9/4]$. Therefore $9/4 < s < 3$, i.e., $1/2 < b < 2/3$.
+
+At $y_0 = 1/8$, the difference $f(s,y_0) - \frac4{27}s^3(1+y_0)$ equals $-s(s-3)^2/6 < 0$ and its $y_0$-derivative is $-12 + 4s - \frac4{27}s^3 < 0$ on $(9/4,3)$; concavity in $y_0$ gives $y_0 < 1/8$. Since $s<3$ and $\cI \ge M_{\mathrm{tot}}$ (giving $s/3 - 1 + 2y_0 \ge 0$), we also have $y_0 > 0$. Consequently $\cI/W_v < 9/4$, $(\cI-M_{\mathrm{tot}})/W_v < 1/4$, and $(A+B)/W_v = 1 - 2y_0 > 3/4$. Since $|\int g\,d\mu| \le \sqrt{\cI(\cI-M_{\mathrm{tot}})} < \frac34 W_v < A+B$, both lid areas $A_\pm = A + B \pm \int g\,d\mu$ are strictly positive.
+
+\emph{Step 3: Contact potentials and first variation.}
+Fix $b$ and set $\lambda_0 = 3b = 2F/(3V)$. The auxiliary functional
+\begin{equation}\label{eq:Jfun}
+ \cJ = \frac{F - 3bV}{2} = -C\cA(h) + D\cA(g) + \cI
+\end{equation}
+has differential $\frac{F}{6}\,d\log(F^3/V^2)$ at the minimizer. For bilateral or one-sided increments $u,v$ of $h_+,h_-$ (so $\delta h = (u+v)/2$, $\delta g = (u-v)/2$), integration by parts and the product rule $Lr = w\,d\theta + \alpha\nu$ (where $w = (1+g^2+(g')^2)/r^3$ is bounded above and away from zero) yield
+\begin{equation}\label{eq:first-var}
+ \cJ' = \frac12\Bigl(\int u\,dR_+ + \int v\,dR_-\Bigr),\qquad
+ R_\pm = Lr - C\mu \pm (D\nu + \alpha\mu) = w\,d\theta - (a\mp\alpha)\rho_\pm - b\rho_\mp.
+\end{equation}
+Because independent horizontal translations of each lid are bilateral variations, each $R_\pm$ has zero first trigonometric moments. For either sign, let $U$ be a periodic $L$-inverse of $R_\pm$ constructed by the forward sine kernel; $U$ is Lipschitz with $U' \in BV$. For every nonnegative measure $\sigma_0$ with zero first moments, solving $Lv_0 = \sigma_0$ produces a support function $v_0$ and Minkowski addition gives $\int U\,d\sigma_0 = \int v_0\,dR_\pm \ge 0$. Hence the compact convex hull of $\{(n(\theta),U(\theta))\} \subset \R^3$ has nonnegative minimum height over $(0,0)$; since $(0,0)$ is interior to the projected unit disk, the lower envelope has a supporting affine function there, and subtracting its linear part (a first harmonic) produces a continuous potential $U_\pm \ge 0$ with $LU_\pm = R_\pm$. Bilateral scaling of each lid gives $\int U_\pm\,d\rho_\pm = 0$, so $U_\pm = 0$ on $K_\pm$.
+
+At any zero $\theta$ of $U_\pm \ge 0$, the derivative jump $U_\pm'(\theta+) - U_\pm'(\theta-) \ge 0$ equals the atom $R_\pm\{\theta\}$, and if $R_\pm\{\theta\}=0$ then $U_\pm'(\theta)=0$. Since $a = 2b-1 > 0$, at every $\theta$ either $a+\alpha(\theta) > 0$ or $a-\alpha(\theta) > 0$. Where $a+\alpha > 0$, the atom $R_-\{\theta\} = -(a+\alpha)\rho_-\{\theta\} - b\rho_+\{\theta\}$ has both coefficients strictly negative, so at every $\theta \in K_-$ in that neighborhood neither $\rho_+$ nor $\rho_-$ has an atom, and $U_- = U_-' = 0$ there; symmetrically where $a-\alpha > 0$ on $K_+$. In particular, at every common contact $\theta \in K_+ \cap K_-$, neither $\rho_+$ nor $\rho_-$ can have an atom.
+
+\emph{Step 4: Second-variation overlap bound and finiteness.}
+Let $I=[x_1,y_1]$ with endpoints in $K_+$ and $J_0=[x_2,y_2]$ with endpoints in $K_-$ shrink to a common direction $\theta_*$ with $|I|,|J_0| \asymp \ell \downarrow 0$ inside an $O(\ell)$ neighborhood of $\theta_*$. Write $\alpha_* = \alpha(\theta_*)$. We claim that
+\begin{equation}\label{eq:overlap}
+ \limsup_{\ell \downarrow 0} \frac{|I \cap J_0|}{\sqrt{|I|\,|J_0|}} \le \frac{\sqrt{a^2 - \alpha_*^2}}{b} \le \frac{a}{b} < \frac12,
+\end{equation}
+which in particular requires $|\alpha_*| \le a$. To prove \eqref{eq:overlap}, form the signed measure $\delta_{x_1}-\delta_{y_1}$ and cancel its two first trigonometric moments using bounded densities relative to $\rho_+$ supported in two small fixed neighborhoods of independent normals (these exist because $A_+ > 0$ prevents $K_+$ from lying in two antipodal points); the correcting coefficients are $O(|I|)$. Do likewise for $J_0$ with $\rho_-$. Choosing a cut outside the shrinking neighborhood and away from atoms, the forward sine kernel gives periodic solutions $u,v$ with $\|u\|_\infty = O(\ell)$, $u' = \one_I + O(\ell)$ a.e. (and similarly for $v,J_0$; even if $\theta_*$ falls inside a fixed correction neighborhood, the fixed corrections contribute $O(\ell)$ uniformly to $u,u',v,v'$). Replacing each point mass $\delta_x$ by $\rho_\pm$ restricted to shrinking neighborhoods of $x$ and normalized to mass $1$ expresses $u,v$ as uniform limits (with $L^2$-convergent derivatives) of bilateral feasible variations.
+
+For any real $p_0,q_0$, take increments $p_0 u, q_0 v$ and put $\phi=(p_0 u+q_0 v)/2$, $\psi=(p_0 u-q_0 v)/2$. Expanding $\log(F^3/V^2)$ to second order using stationarity $3F'/F = 2V'/V$ yields $\cJ'' \ge -F(V'/V)^2/9 = O(\ell^2)$, where
+\[
+ \cJ'' = -C\int \phi\,L\phi + D\int \psi\,L\psi + \int r^{-3}\psi^2\,d\mu + 2\int \alpha\psi\,L\phi.
+\]
+Integrating the last term by parts gives $-2\int \alpha\psi'\phi' + O(\ell^2)$ (since $\alpha$ is Lipschitz and $\|\phi'\|_1=O(\ell)$), and all non-derivative terms are $O(\ell^2)$. Substituting $u' = \one_I + O(\ell)$ and $v' = \one_{J_0} + O(\ell)$ gives
+\[
+ 2\cJ'' = (a-\alpha_*)p_0^2 |I| + (a+\alpha_*)q_0^2 |J_0| + 2bp_0 q_0 |I \cap J_0| + o(\ell) \ge O(\ell^2).
+\]
+Dividing by $\ell$ and letting $\ell \downarrow 0$ yields a positive semidefinite binary quadratic form, whose diagonal and determinant give \eqref{eq:overlap} since $a/b = 2 - 1/b < 1/2$.
+
+Applying \eqref{eq:overlap} with $I = J_0$ shows $K_+ \cap K_-$ is finite. Next, each connected component (gap) of the complement of $K_+$ or $K_-$ has length strictly less than $\pi$: if a lid's curvature measure were supported in a closed semicircle, zero first moments would concentrate it on the two endpoints, forcing zero lid area. Moreover, every gap $(x,y)$ of $K_+$ contains a point of $K_-$ in its interior: otherwise $LU_+ = w\,d\theta > 0$ on $(x,y)$ with $U_+ \ge 0$ vanishing at $x,y$, and testing against the positive first Dirichlet eigenfunction $\sin(\pi(\theta-x)/l)$ ($l = y-x < \pi$) gives $(1-\pi^2/l^2)\int_x^y U_+\sin \le 0$ against a strictly positive right side.
+
+Suppose $K_+$ or $K_-$ had infinitely many gaps. Since the gaps are disjoint with total length $\le 2\pi$, a subsequence of gaps shrinks to an accumulation point $\theta_*$. Choosing a point of the opposite support inside each gap and discarding the finitely many gaps meeting $K_+\cap K_-$ produces infinitely many gaps of the other support also shrinking to $\theta_*$, so $\theta_* \in K_+ \cap K_-$. Switching lids if needed, assume $\alpha_* \ge 0$, so $a+\alpha > 0$ near $\theta_*$. On every small gap $(x,y)$ of $K_-$ near $\theta_*$, we have $U_- = U_-' = 0$ at both ends; integrating $LU_- = w\,d\theta - b\rho_+$ against $n(\theta)$ gives
+\[
+ b\int_{(x,y)} n(\theta)\,d\rho_+ = \int_x^y n(\theta)w(\theta)\,d\theta.
+\]
+Since $\nu\{\theta_*\}=0$, $g'$ has no jump at $\theta_*$ and $w$ tends in essential supremum to a positive constant there, so the right side has argument $(x+y)/2 + o(y-x)$. Consequently $K_+ \cap [x,y]$ meets both sides of this argument. Picking two consecutive small gaps $(x,y)$ and $(z_2,t_2)$ with $x < y \le z_2 < t_2$, choose $u_0 \in K_+ \cap [x,y]$ no later than the first argument and $v_0 \in K_+ \cap [z_2,t_2]$ no earlier than the second argument. Then $I=[u_0,v_0] \subseteq J_0=[x,t_2]$ satisfies $|I| \ge (1/2 - o(1))|J_0|$, giving $|I \cap J_0|/\sqrt{|I|\,|J_0|} \ge 1/\sqrt{2} - o(1)$, contradicting \eqref{eq:overlap}. Thus both $K_+$ and $K_-$ have finitely many components.
+
+\emph{Step 5: Separation, alternation, and the arc law.}
+Neither $K_+$ nor $K_-$ can be the full circle: otherwise every point of the other support lies in the finite set $K_+\cap K_-$, forcing an atom there, which is impossible. If $\theta_0 \in K_+\cap K_-$, then $\theta_0$ cannot be isolated in either set (isolated points carry atoms), so nontrivial intervals of $K_+$ and $K_-$ meet at $\theta_0$ from opposite sides (as $K_+\cap K_-$ is finite). On the adjacent plus interval $U_+=0$ gives $(a-\alpha)\rho_+ = w\,d\theta$ and $LU_- = -(D+\alpha)\rho_+$; on the adjacent minus interval $LU_+ = -(D-\alpha)\rho_-$. Since $D = 1-b > 1/3$, at least one of $D+\alpha(\theta_0)$ or $D-\alpha(\theta_0)$ is strictly positive, making the corresponding inactive potential negative immediately by the forward or backward sine formula, a contradiction. Hence $K_+ \cap K_- = \emptyset$. Every gap of one support contains at least one component of the other (Step~4) and at most one (an intervening gap would itself need a component of the first support), so the components alternate cyclically.
+
+On a nondegenerate plus component $[x,y] \subset K_+$, $(a-\alpha)\rho_+ = w\,d\theta$ in $(x,y)$ gives $a-\alpha \ge 0$ on $[x,y]$. If $a-\alpha$ vanished at any point $\theta_1 \in [x,y]$, its Lipschitz bound would force $d\rho_+/d\theta \ge c_1/|\theta-\theta_1|$ on at least one side inside $(x,y)$, contradicting integrability of $\rho_+$. Thus $a-\alpha > 0$ on $[x,y]$, which rules out endpoint atoms by Step~3. Since $2Lg = \rho_+ = w/(a-\alpha)\,d\theta$ on $[x,y]$, bootstrapping gives $g \in C^\infty([x,y])$ (one-sided at the endpoints), and differentiating $(a-\alpha)(1+g^2+(g')^2)$ using $2(g+g'') = w/(a-\alpha)$ and $\alpha' = g'/r^3$ gives identically $0$, proving \eqref{eq:arc-law}. At an isolated plus point $\theta_0$, the jump condition $0 \le R_+\{\theta_0\} = -(a-\alpha(\theta_0))\rho_+\{\theta_0\}$ gives $\alpha(\theta_0) \ge a$. Negating $g$ gives the minus statements. On each open gap, $Lh_\pm = 0$, so each lid support is a first harmonic (a single fixed vertex).
+\end{proof}
+
+\section{Exclusion of straight lid edges}\label{sec:no-atoms}
+
+We next prove that no global minimizer has an isolated curvature atom on either lid.
+
+\begin{theorem}[No straight sides at the minimum]\label{thm:no-atoms}
+At every global minimizer $K \in \mathcal{C}_2$, scaled to heights $\pm 1$, neither $\rho_+$ nor $\rho_-$ has an atom. Consequently, every component of $K_+$ and $K_-$ is a regular curved arc of positive angular length satisfying \eqref{eq:arc-law}.
+\end{theorem}
+
+We establish Theorem~\ref{thm:no-atoms} via a universal first integral $E$, an explicit rational $96$-gon upper bound $\cK < 165.27$, a $10$-step Fourier bootstrap giving an upper bound on $-2\pi E$, and a lower bound forced by a single atom, whose incompatibility is certified by exact rational arithmetic.
+
+\subsection{Transversality and the universal constant \texorpdfstring{$E$}{E}}
+
+With the potentials $U_\pm \ge 0$ from Section~\ref{sec:existence}, normalize the common horizontal translation of both lids so that the half-sum $P := (U_+ + U_-)/2$ and half-difference $Q := (U_+ - U_-)/2$ satisfy
+\begin{equation}\label{eq:PQ}
+ P = r - Ch,\qquad LQ = D\nu + \alpha\mu,\qquad |Q| \le P,\qquad P + \sigma Q = 0 \text{ on } K_\sigma.
+\end{equation}
+Indeed $L(P - (r-Ch)) = 0$, so $P - (r-Ch)$ is a first harmonic absorbed by a common translation.
+
+\begin{lemma}[Moving an isolated normal]\label{lem:move-atom}
+At an isolated plus component of mass $m > 0$ at $\theta = 0$, set $\delta_0 = \alpha(0) - a \ge 0$. Then $U_+'(0\pm) = \pm \delta_0 m/2$.
+\end{lemma}
+\begin{proof}
+Move the point mass $m\delta_0$ to $m\delta_t$ for small $t \in \R$, balancing its two first moments with two fixed bounded densities relative to $\rho_+$ supported away from $0$ (the remaining support spans $\R^2$, since if it lay on a line through $0$, zero first moments of $\rho_+$ would force $n(0)$ onto that line too). The balancing coefficients are $O(|t|)$, preserving nonnegativity of the perturbed measure for both signs of $t$. Inverting the signed curvature perturbation via the forward sine kernel from a cut away from $0$ and the correction supports gives an admissible increment $u$ of $h_+$ (so $\delta h = \delta g = u/2$) with $\|u\|_\infty = O(|t|)$ and
+\[
+ \int u\,Lu = m(u(t)-u(0)) + O(t^2) = -m^2\sin|t| + O(t^2),
+\]
+and likewise $\int \alpha u\,Lu = \alpha(0)\int u\,Lu + O(t^2)$. Expanding the quadratic areas exactly and $\cI$ to first order in $\delta g = u/2$ (with bounded total variation of $Lu$) yields
+\[
+ \Delta\cJ = \frac12\int U_+\,Lu + \frac14\int (\alpha-a)u\,Lu + O(t^2) = \frac{m}{2}U_+(t) - \frac{\delta_0 m^2}{4}|t| + O(t^2).
+\]
+Since $\Delta F, \Delta V = O(|t|)$, minimality gives $\Delta\cJ \ge -O(t^2)$, forcing $U_+'(0+) \ge \delta_0 m/2$ and $U_+'(0-) \le -\delta_0 m/2$. Since $U_+'(0+) - U_+'(0-) = R_+\{0\} = \delta_0 m$, equality holds on both sides (including at $\delta_0 = 0$).
+\end{proof}
+
+\begin{lemma}[Global first integral $E$]\label{lem:E-const}
+Writing $[f] := f n + f' t_n$ for the $1$-jet of a function, the quantity
+\begin{equation}\label{eq:E-def}
+ E := -\frac{C}{2}|[h]|^2 - \frac{D}{2}|[g]|^2 + [Q]\cdot[g]
+\end{equation}
+takes a single constant value on all smooth intervals and on both sides of every atom, and satisfies
+\begin{equation}\label{eq:E-avg}
+ -2\pi E = CA + DB + Y + C\int (h')^2 + \int (Dg^2 - 2Qg),\qquad Y := \cI - M_{\mathrm{tot}} = \int \alpha^2 r\,d\mu.
+\end{equation}
+\end{lemma}
+\begin{proof}
+On open gaps, $[h],[g],[Q]$ are constant vectors. On any active plus component with opposite exposed vertex $q = [h-g]$, substituting $Q = Ch - r + U_+$, $C-D=2a$, and $[r]\cdot[g] = \alpha(1+|[g]|^2)$ gives
+\[
+ E = -\frac{C}{2}|q|^2 - a + (a-\alpha)(1+|[g]|^2) + [U_+]\cdot[g].
+\]
+On a regular plus arc, $U_+ = U_+' = 0$ and \eqref{eq:arc-law} make $E = k_i - \frac{C}{2}|q|^2$ constant, with continuous jets at endpoints. At a plus atom of mass $m$ at $\theta = 0$, writing $g'(0\pm) = v_0 \pm m/4$ and applying Lemma~\ref{lem:move-atom} gives the same limit from both sides:
+\begin{equation}\label{eq:E-atom}
+ E = -\frac{C}{2}|q|^2 - a - \delta_0\bigl(r^2 + v_0^2 - m^2/16\bigr).
+\end{equation}
+Negating $g$ and $Q$ treats minus components, so finiteness forces $E$ to be constant. Averaging \eqref{eq:E-def} over the circle and integrating by parts using $\int Q' g' = \int Q g - \int g\,d(LQ)$, $\int g\,d(LQ) = 2DB + Y$, and $\int (g')^2 = \int g^2 - 2B$ gives \eqref{eq:E-avg}.
+\end{proof}
+
+\subsection{Rational \texorpdfstring{$96$}{96}-gon cutoff, Fourier bootstrap, and atom lower bound}
+
+Using skewed planar coordinates $(x_p,y_p)$ representing $(x_p,\sqrt{3}\,y_p)$, set $N=16$, $X_0=1273/2000$, $Y_0=1797/2000$, $c_0=31/2000$, and form one side of a $96$-gon from the points $(Y_0+(X_0-Y_0-c_0)u_j^2 + c_0 u_j^4, X_0 u_j)$ for $u_j = j/16$, $-16 \le j < 16$, together with its $120^\circ$ and $240^\circ$ rotations (generated by $(x_p,y_p)\mapsto((-x_p-3y_p)/2,(x_p-y_p)/2)$). Place the negated $96$-gon on the opposite plane $z=-1$. Exact rational arithmetic (module \texttt{replay/B/run.sh}, script \texttt{polygon}) verifies strict convexity, unique opposite vertex maximizers per edge normal, and outward-rounded bounds $F < 20.33788$, $V > 7.13452$, hence
+\begin{equation}\label{eq:cut96}
+ \min_{K\in\mathcal{C}_2}\cK(K) < 165.26713 < 165.27 < 54\pi.
+\end{equation}
+
+Recall $y_0 = -B/(3W_v) \in (0,1/8)$, $j = s - 1 + 2y_0$, $m_0 = 3b = 2s/3$, $A=(1+y_0)W_v$, $\cI=jW_v$, $M_{\mathrm{tot}}=m_0 W_v$, and $W_v < \bar W_{96} := 165.27/(2s^3)$. Put $\zeta := 6y_0/j$, $r_\zeta := (1-\zeta^2)^{-1/2}$, and the variance deficit $S_{\mathrm{var}} := \int(\alpha+\zeta\sigma)^2 r\,d\mu = Y - \zeta^2\cI = W_v\Delta/j \ge 0$, where $\sigma=\pm 1$ on $K_\pm$ (as $|\nu|=\mu$) and
+\begin{equation}\label{eq:Delta-poly}
+ \Delta = (j-m_0)j - 36y_0^2 = \Bigl(\frac{s}{3}-1\Bigr)(s-1) + \frac{(4s/3-2)^2}{32} - 32\Bigl(y_0 - \frac{4s/3-2}{32}\Bigr)^2 \ge 0.
+\end{equation}
+On $9/4 \le s \le 2.835$, the unrestricted maximum in $y_0$ is negative by convexity and its two endpoint values ($-0.28125$ and $-0.0019125$), forcing $b > 0.630$ and $0 < y_0 < 1/8$.
+
+Write $\bar h = p/(2\pi)$. From $4\pi A \le p^2 \le \cI M_{\mathrm{tot}}$ we obtain $W_v \ge 4\pi(1+y_0)/(j m_0)$ and hence, since $p^2 - 4\pi A \ge 0$ and both factors of the bracket below increase with $W_v \le \bar W_{96}$,
+\begin{equation}\label{eq:RZH}
+\begin{gathered}
+ R_{\mathrm{lo}} := \frac{2(1+y_0)}{\sqrt{j m_0}} \le \bar h \le H := \frac{\bar W_{96}\sqrt{j m_0}}{2\pi},\\
+ Z^2 := \frac{\bar W_{96}}{2\pi}\Bigl(\frac{165.27\,j}{3s^2} - 4\pi(1+y_0)\Bigr) \ge \frac{p^2-4\pi A}{2\pi}.
+\end{gathered}
+\end{equation}
+In real unnormalized $L^2(d\theta)$ Fourier modes, $(p^2-4\pi A)/(2\pi) = \sum_{k\ge 2}(k^2-1)\|h_k\|_2^2$, whence Cauchy--Schwarz and $H^1$ approximation yield
+\begin{equation}\label{eq:fourier-meas}
+ \Bigl|\int f\,d\mu - \bar h\int f\Bigr| \le Z\|f'\|_2,\qquad \int |h_{\ge 2}'|^2 \le \frac43 Z^2.
+\end{equation}
+
+\begin{lemma}[$10$-step Fourier bootstrap and upper bound on $-2\pi E$]\label{lem:bootstrap}
+Replace $(Y,S_{\mathrm{var}},\cB,\cI)$ by the upper bounds $Y_* = (j-m_0)\bar W_{96}$, $S_* = \bar W_{96}\Delta/j$, $\cB_* = 12y_0\bar W_{96}$, and $\cI_* = j\bar W_{96}$, and assume the preliminary parameter bounds $\cI_* < 8$, $Z < 1/4$, $R_{\mathrm{lo}} > 1$, $\zeta < 1/3$, and $R_{\mathrm{lo}} > 3\zeta r_\zeta$. Starting from $(G^{(0)}, N^{(0)}) = (40, 11000)$, iterate for $k=0,\dots,9$:
+\begin{align*}
+ q_G^{(k)} &= \sqrt{1+(G^{(k)})^2}, & f_G^{(k)} &= \frac{q_G^{(k)}}{1+q_G^{(k)}},\\
+ L_4 &= \zeta\sqrt{Y_*} + \sqrt{S_*}, & L_3 &= \zeta Y_* + L_4\sqrt{S_*},\\
+ I_0^{(k)} &= \frac{(G^{(k)})^2 N^{(k)} + (1+(G^{(k)})^2)L_3}{3+(G^{(k)})^2}, &
+ \mathcal{X}_0^{(k)} &= \frac{(Y_* + (f_G^{(k)})^2 L_4^2)/2 + Z\sqrt{I_0^{(k)}}}{R_{\mathrm{lo}}},\\
+ N^{(k+1)} &= (1+q_G^{(k)})\mathcal{X}_0^{(k)}, & V_1^{(k)} &= N^{(k+1)} + \cB_*,\\
+ P_*^{(k)} &= 2\pi(1 - C R_{\mathrm{lo}}) + \mathcal{X}_0^{(k)}, &
+ \varepsilon^{(k)} &= f_G^{(k)} r_\zeta^2\bigl(S_* + 2\zeta\sqrt{Y_* S_*}\bigr),\\
+ \varepsilon_0^{(k)} &= \varepsilon^{(k)} + Z\sqrt{V_1^{(k)}}, &
+ \varepsilon_r^{(k)} &= f_G^{(k)} r_\zeta^2\bigl(\sqrt{Y_*} + \zeta\sqrt{\cI_*}\bigr)\sqrt{S_*},\\
+ b_0^{(k)} &= \frac{r_\zeta P_*^{(k)} + \varepsilon_0^{(k)}}{(R_{\mathrm{lo}}+D)\sqrt{2\pi}}, &
+ b_1^{(k)} &= \frac{\varepsilon^{(k)} + Z\sqrt{V_1^{(k)}+N^{(k+1)}}}{R_{\mathrm{lo}}\sqrt{\pi}},
+\end{align*}
+\[
+ G^{(k+1)} = \frac{b_0^{(k)}}{\sqrt{2\pi}} + \frac{b_1^{(k)}}{\sqrt{\pi}} + \sqrt{\frac{3(\cB_*+(b_0^{(k)})^2)}{4\pi}}.
+\]
+Then $\|g\|_\infty \le G^{(k)}$ and $\int g^2 \le N^{(k)}$ for every $k=0,\dots,10$ (and $P_*^{(k)} \ge \int P \ge 0$). Moreover, using $q = q_G^{(9)}$, $I_0 = I_0^{(9)}$, $\mathcal{X}_0 = \mathcal{X}_0^{(9)}$, and the $k=9$ quantities, put
+\begin{align*}
+ \mathcal{X}_1 &= \min\!\Bigl(\mathcal{X}_0,\, \frac{\varepsilon_r^{(9)} + Z\sqrt{I_0 + (q-1)\mathcal{X}_0 + 2\pi(r_\zeta-1)^2}}{R_{\mathrm{lo}}}\Bigr),\\
+ \mathcal{H}_h &= \frac43 C Z^2 + \frac{(P_*^{(9)}+\mathcal{X}_1)^2}{\pi C},\qquad
+ \mathcal{H}_0 = \frac{(\varepsilon_0^{(9)})^2}{2\pi(2R_{\mathrm{lo}}+D)},\qquad
+ \mathcal{H}_1 = D(b_1^{(9)})^2 + \frac{2P_*^{(9)} b_1^{(9)}}{\sqrt{\pi}},\\
+ e_2 &= \frac{\varepsilon^{(9)} + Z\sqrt{V_1^{(9)}+4N^{(10)}}}{\sqrt{\pi}},\qquad
+ A_2 = \frac{3\zeta e_2 + H\sqrt{S_*(H+2Z/\sqrt{\pi})}}{R_{\mathrm{lo}} - 3\zeta r_\zeta},\\
+ \mathcal{H}_2 &= \frac1D \min\!\Bigl\{\Bigl(\frac{H}{9} + 0.29 Z\Bigr)Y_*,\, \frac{A_2^2}{9} + \Bigl(\frac{H}{64} + 0.076 Z\Bigr)Y_*\Bigr\}.
+\end{align*}
+Then
+\begin{equation}\label{eq:E-upper}
+ -2\pi E \le \bar W_{96}(s - 2 + 2C y_0) + \mathcal{H}_h + \mathcal{H}_0 + \mathcal{H}_1 + \mathcal{H}_2.
+\end{equation}
+\end{lemma}
+\begin{proof}
+For the initialization, writing $g = d_0 \cdot n + e_g$ via the forward sine kernel from a point of differentiability gives $|e_g| \le \int d|\nu| = p$. For any unit vector $v_0$, \eqref{eq:fourier-meas} gives $\int |v_0 \cdot n|\,d\mu \ge \int (v_0\cdot n)^2\,d\mu \ge \pi R_{\mathrm{lo}} - \sqrt{\pi}Z > 5/2$. Since $M_{\mathrm{tot}} \le \cI$ (as $Y \ge 0$), we have $p^2 \le \cI M_{\mathrm{tot}} \le \cI^2 < 64$, so $(5/2)|d_0| \le \int |g|\,d\mu + p^2 \le \cI + p^2 < 72$. Hence $|d_0| < 28.8$, $|g| < 36.8 < 40 = G^{(0)}$, and $\int g^2 < 11000 = N^{(0)}$.
+
+For the inductive step, every update formula is nondecreasing in $G^{(k)}$, $N^{(k)}$, $Y$, $S_{\mathrm{var}}$, $\cB$, and $\cI$ (for $I_0^{(k)}$, both $x/(3+x)$ and $(1+x)/(3+x)$ increase in $x=(G^{(k)})^2 \ge 0$, and $P_*^{(k)} \ge \int P \ge 0$). In $L^2(r\,d\mu)$, $\|\,|\alpha|-\zeta\,\|_2 \le \sqrt{S_*}$ and $\|\alpha\|_2 \le \sqrt{Y_*}$, so splitting $|\alpha| = \zeta + (|\alpha|-\zeta)$ bounds $\|\alpha^2\|_2 \le L_4$ and $\int |\alpha|^3 r\,d\mu \le L_3$. For $\ell_0(x)=x^3/(3+x^2)$, $\ell_0'(x) \ge x^2/(1+x^2)$, so
+\[
+ \int (r')^2 \le \int \ell_0'(g)(g')^2 = \int g\ell_0(g) - \int \ell_0(g)\,d\nu \le I_0^{(k)},
+\]
+using $|\ell_0(g)| = r|\alpha|^3(1+g^2)/(3+g^2)$. Combining $r-1 = \frac12 r\alpha^2 + \frac12 r\alpha^4(r/(r+1))^2$ with \eqref{eq:fourier-meas} yields $\int (r-1) \le \mathcal{X}_0^{(k)}$. Hence $\int g^2 = \int (r+1)(r-1) \le N^{(k+1)}$, $\int (g')^2 = \int g^2 - 2B = \int g^2 + \cB/2 \le N^{(k+1)} + \cB_* = V_1^{(k)}$, and $\int |Q| \le \int P = 2\pi(1-C\bar h)+\int(r-1) \le P_*^{(k)}$.
+
+Next, $|r-r_\zeta|/r = \frac{r}{r+r_\zeta}r_\zeta^2 |\alpha^2-\zeta^2|$ and $|\alpha|\,|\alpha^2-\zeta^2| \le (|\alpha|-\zeta)^2 + 2\zeta|\alpha|\,||\alpha|-\zeta|$ yield $\int|g-r_\zeta\alpha|\,d\mu \le \varepsilon^{(k)}$ and $\int|r-r_\zeta|\,d\mu \le \varepsilon_r^{(k)}$. Put $\beta = \alpha\mu$. Applying \eqref{eq:fourier-meas} to $g$ and $g\cos(m\theta-\xi_0)$ (using $\int((g')^2+m^2 g^2)\cos^2$ by parts) gives
+\[
+ |\bar h\textstyle\int g - r_\zeta\int d\beta| \le \varepsilon_0^{(k)},\qquad
+ \|\bar h g_m - r_\zeta \beta_m\|_2 \le \frac{\varepsilon^{(k)} + Z\sqrt{V_1^{(k)}+m^2 N^{(k+1)}}}{\sqrt{\pi}} \quad (m \ge 1).
+\]
+By \eqref{eq:PQ}, $\beta_1 = 0$ and $\beta_0 = Q_0 - Dg_0$, so $\|(\bar h + D r_\zeta)g_0 - r_\zeta Q_0\|_2 \le \varepsilon_0^{(k)}/\sqrt{2\pi}$, giving $\|g_0\|_2 \le b_0^{(k)}$ and $\|g_1\|_2 \le b_1^{(k)}$. Since $\sum_{m\ge 2}(m^2-1)^{-1} = 3/4$ and $\sum_{m\ge 2}(m^2-1)\|g_m\|_2^2 = \cB/2 + \|g_0\|_2^2 \le \cB_* + (b_0^{(k)})^2$, Cauchy--Schwarz yields $\|g\|_\infty \le G^{(k+1)}$.
+
+At $k=9$, applying \eqref{eq:fourier-meas} to $(r-r_\zeta)\cos(\theta-\xi_0)$ using $(r-r_\zeta)^2 \le (q-1)(r-1)+(r_\zeta-1)^2$ gives $|\int r n| \le \mathcal{X}_1$; then $Ch = r-P$ and \eqref{eq:fourier-meas} yield $C\int(h')^2 \le \mathcal{H}_h$. In $\int(Dg^2 - 2Qg)$, completing the square in mode $0$ bounds it by $(\varepsilon_0^{(9)})^2/(2\pi r_\zeta(2\bar h + D r_\zeta)) \le \mathcal{H}_0$, and $\|Q_1\|_2 \le P_*^{(9)}/\sqrt{\pi}$ bounds mode $1$ by $\mathcal{H}_1$. For modes $m \ge 2$, $L(Q-Dg)=\beta$ gives $D\|g_m\|_2^2 - 2\langle Q_m,g_m\rangle \le \|(Q-Dg)_m\|_2^2/D$. For any unit $v$ on modes $m \ge m_0$ ($m_0 \in \{2,3\}$) and $u_v = L^{-1}v$, we have $\|u_v\|_2 \le (m_0^2-1)^{-1}$, $\|u_v'\|_2 \le m_0(m_0^2-1)^{-1}$, and $\|u_v\|_\infty^2 \le \pi^{-1}\sum_{m\ge m_0}(m^2-1)^{-2}$, where the sums are $< 0.14$ ($m_0=2$) and $< 0.028$ ($m_0=3$) by summing through $m=10$ and bounding the tail by $(3\cdot 9^3)^{-1}$; hence $\|(u_v^2)'\|_2 \le 2\|u_v\|_\infty\|u_v'\|_2$ is $< 0.29$ ($m_0=2$) and $< 0.076$ ($m_0=3$). By Cauchy--Schwarz and \eqref{eq:fourier-meas}, $|\int u_v\,d\beta|^2 \le Y_*(H\|u_v\|_2^2 + Z\|(u_v^2)'\|_2)$. Separating mode $2$ via $\nu_2 = -3g_2$ and $(\bar h - 3\zeta r_\zeta)\beta_2 = \bar h(\beta_2 - 3\zeta g_2) + 3\zeta(\bar h g_2 - r_\zeta\beta_2)$ bounds $\|\beta_2\|_2 \le A_2$, yielding $\mathcal{H}_2$. Combining with $CA+DB+Y = W_v(s-2+2Cy_0)$ in \eqref{eq:E-avg} gives \eqref{eq:E-upper}.
+\end{proof}
+
+\begin{lemma}[Atom lower bound and proof of Theorem~\ref{thm:no-atoms}]\label{lem:atom-lower}
+Suppose $\rho_+$ has an isolated atom of mass $m > 0$ at $\theta = 0$, and put $\ell_{\mathrm{at}} := S_*/(a+\zeta)^2$. If $q_G^{(9)} \le 3/2$ and $b\ell_{\mathrm{at}} q_G^{(9)} < 1/2$, then
+\begin{equation}\label{eq:E-lower}
+ -2\pi E \ge \pi\Bigl(\frac{1}{C} + \Bigl(\frac{1}{C}+D\Bigr)\frac{a^2}{1-a^2}\Bigr) - \pi\ell_{\mathrm{at}}^2\Bigl(\frac{b^2 q_G^{(9)}}{C} + \frac{1-a}{2}\Bigr).
+\end{equation}
+\end{lemma}
+\begin{proof}
+At the atom, $\sigma=1$, $\alpha \ge a$, and $r \ge 1$, so $(a+\zeta)^2 m/2 \le (\alpha+\zeta)^2 r \mu\{0\} \le S_{\mathrm{var}} \le S_*$, giving $m/2 \le \ell_{\mathrm{at}}$. Write $q = q_G^{(9)} \ge \sup r$. Let $(x,y)$ be the gap of $K_-$ containing $0$; by alternation (Theorem~\ref{thm:struct}), the atom at $0$ is its sole plus component. Let $k_x,k_y \ge 0$ be the inward slopes of $U_-$ at $x,y$. Integrating $LU_- = w\,d\theta - b\rho_+$ against $n(\theta)$ over $(x,y)$ gives
+\[
+ bm\,n(0) = \int_x^y w\,n\,d\theta + k_x n(x) + k_y n(y).
+\]
+Projecting onto the midpoint direction and using $w \ge 1/q$ gives $2q^{-1}\sin((y-x)/2) \le bm < 1/q$, so $y-x < \pi/3$. On each side of $0$ inside $(x,y)$, if $d_s$ is the distance from the outer endpoint to $0$ and $z_s$ the arriving slope of $U_-$ at $0$, the sine formula gives $z_s = k\cos d_s + \int_0^{d_s}\cos u\,w\,du$ and $U_-(0) = k\sin d_s + \int_0^{d_s}\sin u\,w\,du$. Since the two arriving slopes are positive and sum to $bm$, choose the side with $z_s \le bm/2$. Writing $w_0 = 1/q$, we have $z_s \ge w_0\sin d_s$ and
+\[
+ U_-(0) \le w_0(1-\cos d_s) + \tan d_s\,(z_s - w_0\sin d_s) \le w_0\bigl(1 - \sqrt{1-(z_s/w_0)^2}\bigr) \le q z_s^2,
+\]
+since the middle expression has $d_s$-derivative $\sec^2 d_s\,(z_s - w_0\sin d_s) \ge 0$ on $[0,\arcsin(z_s/w_0)]$. Hence $P(0) = U_-(0)/2 \le q b^2 \ell_{\mathrm{at}}^2/2$.
+
+For the opposite vertex $q_v$, $q_v\cdot n(0) = (r-P)/C - g$, so dropping nonpositive squares in \eqref{eq:E-atom} gives
+\[
+ E \le -\frac{r^2}{2C} - \frac{D}{2}g^2 + P\Bigl(\frac{r}{C} - g\Bigr) + \frac{(\alpha-a)m^2}{16}.
+\]
+Using $g \ge a/\sqrt{1-a^2}$, $r-1 = g^2/(r+1) \le Cg$ (as $r \le 3/2$ and $C > 0.89$), $\alpha-a \le 1-a$, and $m/2 \le \ell_{\mathrm{at}}$ yields \eqref{eq:E-lower}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:no-atoms}]
+The exact rational script \texttt{boxes} (module \texttt{replay/B/run.sh}) partitions the domain $[0.630,2/3]\times[0,1/8]$ into $925$ initial rectangles, subdividing adaptively to maximum depth $3$ ($83$ splits, $1{,}257$ total tests) in $10^{-15}$-scaled integer arithmetic using an exact Machin enclosure of $\pi$. Every rectangle is either discarded by \eqref{eq:Delta-poly} ($304$ boxes) or by $Z^2 < 0$ in \eqref{eq:RZH} ($592$ boxes), or certified ($278$ boxes) to satisfy all hypotheses of Lemmas~\ref{lem:bootstrap} and \ref{lem:atom-lower} with the lower bound \eqref{eq:E-lower} exceeding the upper bound \eqref{eq:E-upper} by more than $10^{-3}$ (least certified gap $1.0816 \times 10^{-3}$). Thus no plus atom exists. Exchanging the two lids preserves \eqref{eq:E-avg} and all bounds, eliminating minus atoms as well.
+\end{proof}
+
+\section{Junction law, exact arc evolution, and the curved-triangle body}\label{sec:junction}
+
+By Theorems~\ref{thm:struct} and \ref{thm:no-atoms}, every global minimizer $K \in \mathcal{C}_2$ (scaled to heights $\pm 1$) has $2n_0$ alternating regular curved arcs indexed by $i \bmod 2n_0$, with $n_0 \ge 2$ (if $n_0=1$, each lid's sole arc would have length $> \pi$, contradicting the single-lid gap bound $< \pi$).
+
+\subsection{Vertices, junction law, and exact primitives}
+
+Let $q_i \in \R^2$ be the exposed inactive vertex on component $i$, and define
+\[
+ e_i = \frac{q_{i+1}-q_i}{2},\qquad H_i = \frac{q_i + q_{i+1}}{2},\qquad A_q = \frac12\sum_{i=1}^{2n_0}\det(q_i,q_{i+1}).
+\]
+On component $i$ of sign $\sigma_i \in \{+1,-1\}$, set $G = \sigma_i g$, $X = G/r$, and consider the directed path $d = Gn + G' t_n$ from $-e_{i-1}$ to $e_i$ (half the displacement from $q_i$ to the moving active point), parametrized by arclength $d\ell = d\mu$ with $dd = t_n\,d\ell$. Put $v = (d\cdot t_n)/r = G'/r$ in the interior, reversing the sign of $v$ at a left endpoint so that both endpoint velocities are measured outward from the arc. Integrating $q_i\cdot n$ against $d\ell$ gives $\det(q_i, e_i + e_{i-1})$, whence
+\begin{equation}\label{eq:action-J}
+ A = A_q + B,\qquad 2B = \sum_i\int G\,d\ell,\qquad \cJ = \sum_i \int (r - aG)\,d\ell - C A_q.
+\end{equation}
+The arc integrand in \eqref{eq:action-J} is the $1$-homogeneous Lagrangian $L_a(d,\dot d) = \sqrt{|\dot d|^2 + \det(d,\dot d)^2} - a\det(d,\dot d)$, whose momentum is $J_0(x - ad)$ with
+\begin{equation}\label{eq:x-map}
+ x(n) := \frac{n}{r} + X d = \frac{(I + d d^{\mathsf T})n}{\sqrt{1 + (d\cdot n)^2}} = [r].
+\end{equation}
+Varying the edge vectors $e_i$ freely subject to $\sum_i e_i = 0$ and interpolating smoothly along each strictly curved regular arc yields bilateral admissible convex variations; since $\delta A_q = 2\sum_i \det(H_i,\delta e_i)$, stationarity determines a unique common translation such that on every gap $i$ (with bounding normals $n_1,n_2$ and $d = e_i$),
+\begin{equation}\label{eq:junction}
+ 2C H_i = x(n_1) + x(n_2).
+\end{equation}
+(This agrees with \eqref{eq:PQ}, since on each gap $[h]=H_i$, $\sigma_i[g]=e_i$, and $[Q]$ is constant while $P+\sigma Q=0$ with zero derivative at both ends.) The endpoint constant in \eqref{eq:arc-law} is $k_i = a|d|^2 - X(1+|d|^2)$ (equal at both ends of component $i$ with $K_i = a + k_i > 0$). Taking the inner product of \eqref{eq:junction} with $e_i$ gives $k_{i+1}-k_i = \frac{C}{2}(|q_{i+1}|^2 - |q_i|^2)$, recovering the global invariants
+\begin{equation}\label{eq:T-def}
+ E = k_i - \frac{C}{2}|q_i|^2,\qquad T := -2CE = C^2|q_i|^2 - 2Ck_i.
+\end{equation}
+
+On a regular arc with $K = a+k_i > 0$, define for real $v$:
+\begin{equation}\label{eq:HXR}
+\begin{aligned}
+ H_v &= \frac{K}{1+v^2}, & R_v &= \sqrt{1-4aH_v+4H_v^2},\\
+ X(v) &= \frac{2(a-H_v)}{1+R_v}, & P_X &= 1-2aX+X^2 = (1-X^2)R_v.
+\end{aligned}
+\end{equation}
+Here $H_v = (a-X)/(1-X^2)$ strictly decreases in $X \in (-1,a)$ with derivative $-P_X/(1-X^2)^2 < 0$, and $R_v^2 = 1 - a^2 + (2H_v - a)^2 > 0$. From \eqref{eq:arc-law} and $dx/d\ell = (2a-X)t_n$, we obtain
+\[
+ \frac{d\ell}{d\theta} = \frac{1+v^2}{2r(a-X)},\qquad \frac{dv}{d\theta} = \frac{(1+v^2)P_X}{2(a-X)} > 0.
+\]
+Define three odd primitives vanishing at $v=0$:
+\begin{equation}\label{eq:primitives}
+ \tau_k'(v) = \frac{2H_v}{(1+v^2)R_v},\qquad M_k'(v) = \frac{1}{R_v},\qquad N_k'(v) = \frac{X(v)}{P_X} = \frac{a + (a-2H_v)/R_v}{2(1-a^2)}.
+\end{equation}
+These integrate $d\theta$, $d\mu/r$, and $G\,d\mu$, respectively, while the half-path action primitive is $(v + M_k(v))/2$ because $2(1-aX)/P_X = 1 + 1/R_v$. An entire arc integrates by summing its two outward endpoint evaluations; positivity of the arc angle is equivalent to $v_L + v_R > 0$.
+
+\subsection{Gap coordinates and the symmetric curved-triangle minimizer}\label{sec:sym}
+
+On a gap with $d = e_i$, put $z = |d|$, $W = \sqrt{1+z^2}$, and $L_d = I + d d^{\mathsf T}$. The map $Y_d(n) := L_d^{1/2}n/\sqrt{1+(d\cdot n)^2}$ maps the unit circle onto itself preserving cyclic order and antipodes. By \eqref{eq:junction}, the midpoint of the two image normals is $L_d^{-1/2}C H_i = c_u Y_0$ for a unit vector $Y_0$ and $c_u \in (0,1)$, so the two images are $c_u Y_0 \mp u J_0 Y_0$ with physical half-angle sine $u = \sqrt{1-c_u^2} > 0$.
+
+For $z > 0$, write $Y_0 = (-x,-l)$ in the oriented frame $(d/z, J_0 d/z)$ with $x^2+l^2=1$; reversing the gap and reflecting the plane if necessary sends $(x,l) \mapsto (-x,l)$ and interchanges the two gap endpoints (leaving all orientation-independent quantities $\chi, f_1+f_2, D_p, S_p$ invariant), so we may assume $x \ge 0$, ordering $k_1 \ge k_2$. Setting $m_g = c_u l$, projecting onto the endpoint normals and outward tangents gives (upper signs for index $1$, lower for index $2$):
+\begin{equation}\label{eq:gap-coords}
+\begin{gathered}
+ \phi_{1,2} = u l \pm c_u x,\qquad X_j = -\frac{z\phi_j}{W},\qquad v_{1,2} = z(m_g \mp u x),\qquad k_j = a z^2 + z W \phi_j,\\
+ T = c_u^2 + L_0 z^2 + c_u^2 z^2 x^2 - 2C u z W l = m_g^2 + \Bigl(Cz + \frac{k_1-k_2}{2z}\Bigr)^2 - 2Ck_1,\\
+ \det(q_i,q_{i+1}) = \frac{2z m_g}{C}.
+\end{gathered}
+\end{equation}
+
+For a regular alternating $n_0$-gon ($B_0 = \pi/(2n_0)$, $t_0 = \tan B_0$), symmetry forces $x=0$ and $l=1$, so
+\begin{equation}\label{eq:sym-vars}
+ z = \frac{t_0 c_u}{C},\qquad v = z c_u,\qquad k = a z^2 + z W u,\qquad d_0 = \arctan\frac{u}{c_u W},
+\end{equation}
+where $d_0$ is the physical half-gap and $z/\sin B_0$ is the vertex radius. Angle closure and the height-stationarity multiplier condition $M_{\mathrm{tot}} = 3b W_v$ take the exact form
+\begin{equation}\label{eq:sym-sys}
+ f(b,u) := B_0 - d_0 - \tau_k(v) = 0,\qquad H_s(b,u) := 2M_k(v) - \frac{3b z c_u}{C} - 4b N_k(v) = 0.
+\end{equation}
+Conversely, at any root of \eqref{eq:sym-sys} with $0 < d_0 < B_0$ and $u > 0$, rotating the normal around each of the $2n_0$ vertices $q_i$ over $[-\tau_k(v),\tau_k(v)]$ and tracing $q_i + 2d(\theta)$ with $d = r(Xn + v t_n)$ produces $n_0$ smooth strictly convex arcs per lid closing with convex turns at the neighboring vertices by \eqref{eq:gap-coords} and $z = t_0 c_u/C$, giving an admissible body in $\mathcal{C}_2$ with $M_{\mathrm{tot}} = 2n_0\cdot 2 M_k(v) = F/3$ and
+\[
+ \cK = \frac{243\pi b^2 M_k(v)}{2B_0} \qquad (= 729\,b^2 M_k(v) \text{ for } n_0 = 3).
+\]
+By Proposition~\ref{prop:cert-D} below, for $n_0 = 3$ the system \eqref{eq:sym-sys} has a unique root $(b_*,u_*)$ on $b \in [0.630,0.639]$, $0 < d_0 < \pi/6$ ($u > 0$), satisfying all enclosures in Theorem~\ref{thm:main}(2) and providing the exact upper bound
+\begin{equation}\label{eq:Kstar-ub}
+ \min_{K\in\mathcal{C}_2}\cK(K) \le \cK_* < 165.25646136 < 165.257.
+\end{equation}
+(For completeness, \texttt{replay/D} also shows a unique symmetric root for $n_0=2$ in $[0.630,0.649]$ with $\cK \approx 167.64982$, and no symmetric root for $n_0 \ge 4$ in $[0.630,0.639]$.)
+
+\section{Exclusion of the large-invariant branch \texorpdfstring{$T > 1$}{T > 1}}\label{sec:highT}
+
+\begin{theorem}[Global invariant bound]\label{thm:highT}
+At every global minimizer $K \in \mathcal{C}_2$ (scaled to heights $\pm 1$ and translated by \eqref{eq:junction}), the common invariant \eqref{eq:T-def} satisfies $T \le 1$.
+\end{theorem}
+
+\subsection{Refined scalar bounds and the \texorpdfstring{$T > 1$}{T > 1} compact domain}
+
+\begin{lemma}[Refined global bounds]\label{lem:scalar-165257}
+At every global minimizer $K \in \mathcal{C}_2$,
+\begin{equation}\label{eq:bounds-5}
+\begin{gathered}
+ \cK < 165.257,\qquad 0.630 < b < 0.639,\qquad T < 1.112,\\
+ \frac{p^2}{4A} < \pi + 0.0166,\qquad \int (X+0.18)^2 r\,d\mu < 0.036,
+\end{gathered}
+\end{equation}
+together with the conditional tightening
+\begin{equation}\label{eq:bounds-5a}
+ \frac{p^2}{4A} - \pi \ge 0.0085 \implies \int (X+0.18)^2 r\,d\mu < 0.021.
+\end{equation}
+\end{lemma}
+\begin{proof}
+The first inequality holds both from \eqref{eq:Kstar-ub} and independently from the exact integer $768$-gon hull in \texttt{replay/I} ($n_*=128$, same quartic profile). Replacing $165.27$ by $165.257$ in $\bar W := 165.257/(2s^3)$ and \eqref{eq:RZH}, we have $p^2/(4A) \le 165.257\,j/(12s^2(1+y_0))$ and $\int (X+0.18)^2 r\,d\mu = (1+0.18^2)\cI - M_{\mathrm{tot}} + 0.72 B \le \bar W((1+0.18^2)j - m_0 - 2.16 y_0)$. Running the $10$-step recurrence of Lemma~\ref{lem:bootstrap} directly on the upper-bound inputs $(Y_*, S_*, \cB_*, \cI_*)$ (omitting the mode-$2$ split in $\mathcal{H}_2$ and using $\mathcal{H}_2 = Y_*(H/9 + 0.29Z)/D$), Proposition~\ref{prop:cert-I} certifies all bounds in \eqref{eq:bounds-5} and \eqref{eq:bounds-5a} over the entire feasible region $s \in (9/4,3)$, $0 < y_0 < 1/8$, $\Delta \ge 0$, $Z^2 \ge 0$, with $T \le (C/\pi)\{\bar W(s-2+2Cy_0)+\mathcal{H}_h+\mathcal{H}_0+\mathcal{H}_1+\mathcal{H}_2\} < 1.111992 < 1.112$.
+\end{proof}
+
+Assume for contradiction that $T > 1$, and write $t_{\mathrm{ex}} := T - 1 \in (0, 0.112)$.
+
+\begin{lemma}[Gap parameter domain for $T > 1$]\label{lem:highT-dom}
+If $T > 1$, then every common gap has physical length $\delta < 0.724$, positive $z > 0$, image half-angle sine satisfying
+\begin{equation}\label{eq:u-bound-high}
+ u \le \frac{W\sin(\delta/2)}{\sqrt{1+z^2\sin^2(\delta/2)}} < \frac{0.355 W}{\sqrt{1 + 0.355^2 z^2}},
+\end{equation}
+and gap coordinates \eqref{eq:gap-coords} satisfying
+\begin{equation}\label{eq:highT-box}
+\begin{gathered}
+ 0 < z < 1.55,\qquad 0 < u < 0.50,\qquad -a < k_2 \le k_1 < 0.84,\\
+ (l < -0.60 \implies z < 0.60).
+\end{gathered}
+\end{equation}
+\end{lemma}
+\begin{proof}
+Intersecting the supporting half-planes of the unit disk for all normals outside a common gap of length $\delta$ yields a convex body of area $\pi + \tan(\delta/2) - \delta/2$ whose support equals $1$ on $\supp\mu$, hence mixed area $p/2$ with the middle section. By Minkowski's mixed-area inequality and \eqref{eq:bounds-5}, $\tan(\delta/2) - \delta/2 \le p^2/(4A) - \pi < 0.0166$. Since $\tan\theta_1 - \theta_1 \ge \theta_1^3/3 + 2\theta_1^5/15$ exceeds $0.016641$ at $\theta_1 = 0.362$, we obtain $\delta < 0.724$; similarly $\delta \ge 0.59$ forces $p^2/(4A) - \pi \ge 0.59^3/24 > 0.00855$, activating \eqref{eq:bounds-5a}. The angular derivative $W/(1+(d\cdot n)^2)$ of $Y_d$ is even and decreasing away from $d^\perp$, so integrating over an interval of length $\delta$ centered at $d^\perp$ and using $\sin(0.362) < 0.355$ gives \eqref{eq:u-bound-high}. If $z = 0$, then $k_1=k_2=0$ and \eqref{eq:gap-coords} gives $T = c_u^2 < 1$, so $z > 0$.
+
+Now write \eqref{eq:gap-coords} as $t_{\mathrm{ex}} = (L_0 + c_u^2 x^2)z^2 - u^2 - 2CuzW l \in (0, 0.112)$, noting $L_0 = CD > 0.32$ and $a \in (0.260, 0.278)$ on $b \in (0.630,0.639)$.
+\begin{itemize}
+\item \emph{Reverse gaps ($l < 0$):} For $|l| \ge 1/2$ and $z \ge 0.60$, the term $2CuzW|l|$ exceeds $u^2$ by \eqref{eq:u-bound-high} (monotonically in $z$), giving $t_{\mathrm{ex}} > 0.32 z^2 > 0.112$. For $|l| < 1/2$, $0.32 z^2 < 0.112 + 0.127(1+z^2)$ forces $z < 1.12$, hence $c_u^2 > 0.71$ and $(0.32 + 0.75\cdot 0.71 - 0.127)z^2 < 0.239$, again giving $z < 0.60$.
+\item \emph{Mixed gaps ($0 \le l \le u$):} Here $v_1 \le 0 \le v_2$, so $d\cdot n$ attains its minimum $-z$ inside the gap, forcing $G_2 \ge z\cos\delta$. Since $X_2 < a < 0.278$ gives $G_2 < 0.2895$ and $\cos(0.724) > 0.7491$, we get $z < 0.3865$, $u < 0.378$, and $k_1 \le a z^2 + zW < 0.456$.
+\item \emph{Ordinary gaps ($l > u$) and exclusion of $k \ge 0.84$:} Here $v_1,v_2 > 0$ and $d\cdot n$ increases past $0$ to $> -0.2895$. For $z \ge 0.62$, each endpoint lies within $\delta + \arcsin(0.29/z)$ of the zero of $d\cdot n$, whose cosine exceeds $\kappa_0 = 0.34$ (for $\delta < 0.724$) or $\kappa_0 = 0.47$ (for $\delta < 0.59$), yielding endpoint velocity $\ge z\kappa_0/\sqrt{1+z^2(1-\kappa_0^2)} > 0.18$ (resp.\ $> 0.25$). Since $a z^2 + zW < 0.8364 < 0.84$ at $z=0.62$ (and increases in $z$), any arc with $k \ge 0.84$ has both incident gaps ordinary with $z > 0.62$, so it covers $[-0.25,0.25]$ (if all gaps have $\delta < 0.59$) or $[-0.18,0.18]$ (when \eqref{eq:bounds-5a} holds). On $|v| \le 0.25$ and $k \ge 0.84$, $X(v)$ decreases in $k$ and increases in $a$ and $|v|$ with $X(v) \le X(0.25)|_{a=0.278, k=0.84} < -0.505 < -0.18$, where $(X+0.18)^2/P_X$ strictly decreases in $X$. The certified lower integrals in Proposition~\ref{prop:cert-I} ($\int_{-0.25}^{0.25} > 0.036$ and $\int_{-0.18}^{0.18} > 0.021$) therefore contradict \eqref{eq:bounds-5} or \eqref{eq:bounds-5a}, proving $k < 0.84$.
+\end{itemize}
+Finally, \eqref{eq:u-bound-high} gives $u < 0.50$ for $z < 1$, while for $z \ge 1$ the gap is ordinary with $\phi_1 = ul + c_u x \ge u$, so $0.84 > k_1 \ge a z^2 + zW u$ again gives $u < 0.50$. For $z \ge 1.55$, the lower bound $t_{\mathrm{ex}} > 0.32 z^2 - 0.25 - 1.834(0.84 - 0.26 z^2) > 0.112$ (increasing in $z$) is impossible, proving \eqref{eq:highT-box}.
+\end{proof}
+
+\subsection{Phase gluing, zero-width weight \texorpdfstring{$\gamma$}{gamma}, and contradiction}
+
+Let $\omega_j$ be the oriented angle from the inactive vertex $q_i$ to its endpoint normal in outward arc orientation, and let $\chi$ be the principal signed angle from $q_i$ to $q_{i+1}$. Applying $L_d^{1/2}$ to $c_u Y_0$ gives $C q_i \cdot n_j = r_j(c_u^2 - C X_j) > 0$ (since $c_u^2 > 0.75 > Ca$), so
+\begin{equation}\label{eq:omega-chi}
+ \omega_j = \arctan\frac{(C - c_u^2 X_j)v_j - c_u u W(1-X_j^2)}{c_u^2 - C X_j},\qquad f_j = \omega_j - \tau_{k_j}(v_j),
+\end{equation}
+\begin{equation}\label{eq:chi-atan2}
+ \chi = \atan\bigl(2C z m_g,\; c_u^2(1+z^2 x^2) - C^2 z^2\bigr).
+\end{equation}
+On each arc, the two angles $\omega_j \in (-\pi/2,\pi/2)$ sum to the arc length $\tau_{k_j}(v_L)+\tau_{k_j}(v_R)$, so the two values of $f_j$ at the same vertex sum to $0$ identically. On each gap, $\omega_1 + \delta + \omega_2 \in (-\pi, \pi + 0.724)$ represents $\chi \pmod{2\pi}$; for $l > 0$ positive sine selects the principal value, and for $l \le 0$ the bound $z < 0.60$ forces $c_u^2(1+z^2 x^2) - C^2 z^2 > 0$, again selecting the principal value. Summing over all gaps gives
+\begin{equation}\label{eq:telescoping}
+ \sum \chi = 2\pi,\qquad \sum_{\text{endpoints}} \gamma(b,t_{\mathrm{ex}},k_j) f_j = 0
+\end{equation}
+for any single-valued function $\gamma$ of $(b,t_{\mathrm{ex}},k)$.
+
+Set $\lambda := 165.257/(243\pi b^2)$ and define the gap functional
+\begin{equation}\label{eq:Sp-def}
+ S_p := \frac12\sum_{j=1}^2 M_{k_j}(v_j) - \sum_{j=1}^2 \bigl(k_j + \gamma(b,t_{\mathrm{ex}},k_j)\bigr)f_j - \lambda\chi.
+\end{equation}
+To construct $\gamma$ so that $S_p \equiv 0$ identically on the zero-width face $u=0$, put $k_c := a t_{\mathrm{ex}}/L_0$. At $u=0$, $X_1 = -\xi$ and $X_2 = \xi$ ($\xi \ge 0$) with $W^2 = (L_0+t_{\mathrm{ex}})/(L_0+\xi^2)$. For $\eta = \pm\xi$ define
+\begin{equation}\label{eq:zero-width}
+ w_\eta = \frac{L_0 + t_{\mathrm{ex}}}{L_0 + \eta^2},\qquad \psi_\eta = (1-\eta^2)w_\eta - 1,\qquad
+ k(\eta) = (a-\eta)w_\eta - a,\qquad e(\eta) = \frac{C-\eta}{1-C\eta},
+\end{equation}
+and over $s_0 \in [0,1]$ put $p_0 = 1 + \psi_\eta s_0^2$, $H_0 = (a+k(\eta))/p_0$, $R_0 = \sqrt{1-a^2+(2H_0-a)^2}$, and
+\begin{gather*}
+ U_\eta = \int_0^1 \frac{ds_0}{R_0},\qquad V_\eta = \int_0^1 \frac{2H_0\,ds_0}{p_0 R_0},\qquad O_\eta = \int_0^1 \frac{e(\eta)\,ds_0}{1+\psi_\eta e(\eta)^2 s_0^2},\\
+ F_\eta = O_\eta - V_\eta,\qquad B_\eta = \frac{U_\eta}{2} - \lambda O_\eta - k(\eta)F_\eta.
+\end{gather*}
+Define $h_0(b,t_{\mathrm{ex}}) := B_0/F_0$ and
+\begin{equation}\label{eq:gamma-high}
+ \gamma(b,t_{\mathrm{ex}},k) :=
+ \begin{cases}
+  \max\bigl\{-0.045,\; h_0 - \tfrac25(k-k_c)\bigr\}, & k \ge k_c,\\[4pt]
+  \dfrac{B_\xi + B_{-\xi} - \gamma(b,t_{\mathrm{ex}},k(-\xi))F_{-\xi}}{F_\xi}, & k = k(\xi) \le k_c \; (\xi \ge 0).
+ \end{cases}
+\end{equation}
+On $b \in [0.62999,0.63901]$, $t_{\mathrm{ex}} \in [0,0.1429]$, $\xi \in [0,0.298]$, we have $k'(\xi) = -w_\xi(L_0+2a\xi-\xi^2)/(L_0+\xi^2) < 0$ and $k(-\xi) \ge k_c$ (since $L_0 \ge a\xi$). For $-a-0.014 \le k \le k_c$, $k(\xi)=k$ has a unique solution in $[0,0.298]$ (at $\xi=0.298$, $(0.298-a)w_\xi > 0.014$), given analytically (for either sign of $a+k$, down to $d_0 := k_c - k = 0$) by the positive-discriminant root
+\begin{equation}\label{eq:xi-root}
+ \xi(b,t_{\mathrm{ex}},k) = \frac{2L_0 d_0}{L_0 + t_{\mathrm{ex}} + \sqrt{(L_0+t_{\mathrm{ex}})^2 + 4(a+k)L_0 d_0}}.
+\end{equation}
+By Proposition~\ref{prop:cert-G}, $p_0 > 0$, $1+\psi_\eta e(\eta)^2 s_0^2 > 0$, $F_\xi > 0$, and $h_0 > 0.037$ uniformly, so $\gamma$ is well-defined, continuous, locally Lipschitz across both the joining locus $k = k_c$ and the $-0.045$ clip, and piecewise real-analytic. On $u=0$ ($z \le 0.68$, $0 \le t_{\mathrm{ex}} \le 0.1429$, $k_2 \ge -a-0.014$), we have $v_1=v_2=zl$ and $\chi = \omega_1 + \omega_2$, so multiplying $U_\eta,V_\eta,O_\eta$ by $zl$ gives $S_p|_{u=0} = zl\{B_\xi+B_{-\xi}-\gamma(k(\xi))F_\xi - \gamma(k(-\xi))F_{-\xi}\} = 0$ identically (including at $z=0$ or $l=0$).
+
+\begin{proof}[Proof of Theorem~\ref{thm:highT}]
+Suppose $T > 1$, so every gap lies in \eqref{eq:highT-box} by Lemma~\ref{lem:highT-dom}. Let $u_s$ be the binary64 number nearest $0.016$.
+\begin{itemize}
+\item If $u \in [u_s, 0.50]$, Proposition~\ref{prop:cert-H}(2) gives $S_p > 0$ directly.
+\item If $0 < u \le u_s$, then \eqref{eq:gap-coords} gives $0.32 z^2 < 0.112 + u_s^2 + 2(0.917)u_s zW$, which fails for all $z \ge 0.68$ (at $z=0.68$, $0.32 z^2 - 0.112 - u_s^2 - 1.834 u_s zW > 0.0115 > 0$, monotonically in $z$), forcing $z < 0.68$. Holding $(z,x,l,b)$ fixed and varying the width parameter along $[0,u]$, $t_{\mathrm{ex}}$ is a concave quadratic nonnegative at both endpoints changing by at most $u_s^2(1+z^2) + 1.834 u_s zW < 0.0246$, so $0 \le t_{\mathrm{ex}} \le 0.1429$, while each $k_j$ changes by at most $zW(u_s + 1 - \sqrt{1-u_s^2}) < 0.0133$, keeping $k_2 \ge -a-0.014$ and $k_1 < 0.576 < 0.85$. Along this compact segment, the switching functions $k_j - k_c$, $h_0 - \frac25(k_j-k_c)+0.045$, and $h_0 - \frac25(k(-\xi_j)-k_c)+0.045$ are real-analytic, partitioning $[0,u]$ into finitely many closed subintervals on each of which $S_p$ is smooth up to the endpoints with $\partial_u S_p > 0$ by Proposition~\ref{prop:cert-H}(1) (including one-sided limits at switches). Since $S_p$ is continuous and $S_p|_{u=0} = 0$, the fundamental theorem of calculus gives $S_p(u) > 0$.
+\end{itemize}
+Summing $S_p > 0$ over all gaps and applying \eqref{eq:Mtot}, \eqref{eq:telescoping}, and \eqref{eq:Sp-def} yields
+\[
+ 0 < \sum S_p = \frac{M_{\mathrm{tot}}}{2} - 2\pi\lambda = \frac{2}{243 b^2}(\cK - 165.257),
+\]
+contradicting Lemma~\ref{lem:scalar-165257}. Hence $T \le 1$.
+\end{proof}
+
+\section{Global signed pair summation on \texorpdfstring{$T \le 1$}{T <= 1} and uniqueness}\label{sec:lowT}
+
+By Theorems~\ref{thm:struct}, \ref{thm:no-atoms}, and \ref{thm:highT}, every global minimizer $K \in \mathcal{C}_2$ consists solely of regular arcs with $T \le 1$, $\cK \le \cK_* < 165.257$, and (by Lemma~\ref{lem:scalar-165257} and \eqref{eq:Kstar-ub}, noting also that $54\pi > 165.257$ gives $y_0 < 1/8$ directly without circularity)
+\begin{equation}\label{eq:lowT-scalar}
+ 0.630 < b < 0.639,\qquad \frac{p^2}{4A} < \pi + 0.0166,\qquad \int (X+0.18)^2 r\,d\mu < 0.036.
+\end{equation}
+From $0.37^3/3 > 0.0166$ and $\sin(0.37) < 0.362$, every common gap satisfies $\delta < 0.74$ and
+\begin{equation}\label{eq:u-bound-low}
+ u \le \frac{W\sin(\delta/2)}{\sqrt{1+z^2\sin^2(\delta/2)}} < \frac{0.362 W}{\sqrt{1+0.362^2 z^2}},\qquad \frac{u}{c_u} < 0.39 W.
+\end{equation}
+
+\subsection{Compact domain \texorpdfstring{$\cD$}{D} for \texorpdfstring{$T \le 1$}{T <= 1}}
+
+\begin{lemma}[Domain reduction under $T \le 1$]\label{lem:lowT-dom}
+Every regular arc reaches $X > -D$. Under $T \le 1$, every gap with $z > 0$ lies in the explicit $4$-parameter domain $\cD$:
+\begin{equation}\label{eq:D-def}
+\begin{gathered}
+ b \in (0.630,0.639),\quad 0 < z < 1.55,\quad 0 < u < 0.50,\quad l \in [-1,1],\quad x = \sqrt{1-l^2} \ge 0,\\
+ T \le 1,\qquad -a < k_2 \le k_1 < 0.84,\qquad (l \le u \implies k_2 < 0,\, k_1 < 0.478),\\
+ (l < 0 \implies z \le u < 0.39),\qquad (0 \le l \le u \implies z < 0.40,\, u < 0.39).
+\end{gathered}
+\end{equation}
+\end{lemma}
+\begin{proof}
+For any regular arc together with its two adjacent gaps (total length $< \pi$), set $U = 2(r-Ch)$ on the arc and $U = r - x(n_{\mathrm{far}})\cdot n$ on each adjacent gap (with $n_{\mathrm{far}}$ the far gap endpoint). By \eqref{eq:junction}, $U$ is $C^1$ with $U = 0$ and nonnegative inward slope at both far endpoints, $LU = W^2/r^3 > 0$ on the gaps, and $LU = -2(D+X)\,d\mu$ on the arc. If $X \le -D$ throughout the arc, the forward sine formula from the left far endpoint forces $U > 0$ at the right far endpoint, contradiction. Thus every regular arc reaches $X > -D$.
+
+If an arc has $k \ge 0.84$, then at $X = -D$ we have $1+v^2 = (a+k)(1-D^2)/(a+D) \ge (2b-0.16)(2-b) > 1.49$, so $|v| > 0.70$; since $X(v)$ increases in $|v|$ and the two outward endpoint velocities sum positively, at least one outward endpoint satisfies $v > 0.70$.
+
+Now consider any gap with $z > 0$ and $T \le 1$.
+\begin{itemize}
+\item If $l < 0$, then $(CD + c_u^2 x^2)z^2 + 2C u z W |l| \le u^2$. Using $CD > 0.32$ and \eqref{eq:u-bound-low} gives $z < 0.84$ and $c_u^2 > 0.79$; then $CD + c_u^2(1-l^2) + 2C|l| > 1$ (checking the endpoints $|l| \in \{0,1\}$ of this concave quadratic) forces $z \le u < 0.39$ and $k_2 = a z^2 - zW(u|l|+c_u x) < 0$.
+\item If $0 \le l \le u$, then $v_1 \le 0 \le v_2$, so $G_2 \ge z\cos\delta$ while $X_2 < a < 0.278$ gives $G_2 < 0.29$; since $\cos(0.74) > 0.7384$, we get $z < 0.40$, $u < 0.39$, $\phi_2 \le 2u^2-1$, and $k_2 < 0$. Thus whenever a gap has $l \le u$ (a nonpositive velocity), both $k_j \le a z^2 + zW < 0.478$.
+\item Consequently, any arc with $k \ge 0.84$ has both endpoint velocities positive, and at least one exceeds $0.70$, contributing at least $\int_0^{0.70}(X+0.18)^2/P_X\,dv > 0.036$ (Proposition~\ref{prop:cert-D}) to \eqref{eq:lowT-scalar}, contradiction. Thus $k_1 < 0.84$.
+\item If $z \ge 1.55$, then $l > u$ and $k_1+k_2 \ge 2a z^2 > 1.249$, while $|k_j - a z^2| < 0.216$ gives $v_j^2 = z^2 - (k_j - a z^2)^2/W^2 > 1$. Either $k_1 \ge 0.77$ (giving $\int_0^1 > 0.036$ since $k_1 > 0.478$ implies both velocities positive) or $0.478 < k_2 \le k_1 < 0.77$ (both arcs cross $v=0$, and their combined integrals over $[0,0.73]$ exceed $0.036$ by Proposition~\ref{prop:cert-D}), contradicting \eqref{eq:lowT-scalar}. Hence $z < 1.55$.
+\item Finally, \eqref{eq:u-bound-low} gives $u < 0.50$ for $z \le 1.04$; for $1.04 < z < 1.55$ we necessarily have $l > u > 0$, whence $c_u > u$ and $\phi_1 = ul + c_u x \ge u$, giving $u \le (0.84 - a z^2)/(zW) < 0.50$.\qedhere
+\end{itemize}
+\end{proof}
+
+\subsection{Exact signed-action differential and pair deficit \texorpdfstring{$D_p$}{D\_p}}
+
+For $z > 0$, define the unweighted pair action
+\[
+ W_p := \frac12\bigl(M_{k_1}(v_1) + M_{k_2}(v_2)\bigr) - k_1 f_1 - k_2 f_2
+\]
+(extending continuously by $0$ at $z=0$), with $\omega_j,f_j,\chi$ given by \eqref{eq:omega-chi}--\eqref{eq:chi-atan2}. Note that $c_u^2 - C X_j > 0.75 - Ca > 0$ on $\cD$, so $\omega_j \in (-\pi/2,\pi/2)$ and $\sum \chi = 2\pi$ holds as in Section~\ref{sec:highT} (for $l \le 0$, $z < 0.40$ or $z=0$ keeps $c_u^2(1+z^2 x^2) - C^2 z^2 > 0$).
+
+\begin{lemma}[Exact signed-action differential]\label{lem:dWp}
+On the regular branch $m_g > 0$ (and by analytic continuation across any connected parameter box where the denominators of \eqref{eq:HXR}, \eqref{eq:omega-chi}, \eqref{eq:chi-atan2} remain positive, extending continuously up to $l=0$ and $z=0$),
+\begin{equation}\label{eq:dWp}
+ dW_p = \frac{T}{2C}\,d\chi - \sum_{j=1}^2 f_j\,dk_j - \Bigl(\frac{3z m_g}{C} + 2N_{k_1}(v_1) + 2N_{k_2}(v_2)\Bigr)db.
+\end{equation}
+\end{lemma}
+\begin{proof}
+For each endpoint $j \in \{1,2\}$, the signed half-path action $A_j = (v_j + M_{k_j}(v_j))/2 = \int_0^{\theta_j} L_a(d,\dot d)\,d\theta$ runs in outward orientation from $v=0$ to $v_j$ ($\theta_j = \tau_{k_j}(v_j)$). Assuming first $k_j \ne 0$, the point $d(0) = G(0)n(0)$ is nonzero ($k_j = -X(0)$). With canonical momentum $p_d = \partial L_a/\partial\dot d = J_0(x-ad) = t_n/r + (X-a)J_0 d$ and $da = 2\,db$, the Euler--Lagrange equation gives $dA_j = [p_d \cdot d(d)]_0^1 - 2N_{k_j}(v_j)\,db$. In polar coordinates $(\rho_d,\varphi)$ centered at $0$ with angle measured outward from $q_j$, $p_d \cdot (d/\rho_d) = v/\rho_d$ and $p_d \cdot (J_0 d) = X + (X-a)\rho_d^2 = -k_j$, so $p_d \cdot d(d) = (v/\rho_d)\,d\rho_d - k_j\,d\varphi$. At $v=0$, the radial term vanishes and $d\varphi_0 = df_j$. At the gap end, $\rho_d = z$, $C q_1 = (-c_u W x - Cz, -m_g)$ and $C q_2 = (-c_u W x + Cz, -m_g)$ in frame $(d/z, J_0 d/z)$, so with $\delta_{1,2} := \arctan((Cz \pm c_u W x)/m_g) \in (-\pi/2,\pi/2)$ we have $\varphi_1 = \pi/2 + \delta_j$ and $d\varphi_1 = d\delta_j$. Hence
+\[
+ dA_j = \frac{v_j}{z}\,dz - k_j(d\delta_j - df_j) - 2N_{k_j}(v_j)\,db,
+\]
+extending smoothly across $k_j = 0$ (where $K = a > 0$ and $R(0)=1$). Now $\delta_1 + \delta_2 = \chi$ on $m_g > 0$, and \eqref{eq:gap-coords} gives $T + 2Ck_j = m_g^2 + (Cz \pm c_u W x)^2$, whence $\sum_{j=1}^2 (T+2Ck_j)\,d\delta_j = 2m_g\,d(Cz) - 2Cz\,dm_g$. Dividing by $2C$ and substituting $d(Cz) = C\,dz + 3z\,db$, $\sum A_j = z m_g + (M_{k_1}+M_{k_2})/2$, and $\sum v_j = 2z m_g$ yields \eqref{eq:dWp}. Since both sides are real-analytic wherever the denominators remain positive (including across $K_2 = 0$), \eqref{eq:dWp} continues analytically to the slightly enlarged interval boxes and continuously to the faces $l=0$ and $z=0$.
+\end{proof}
+
+Now choose the discontinuous vertex weight $\gamma(k) := 0$ for $k \ge 0$ and $\gamma(k) := 0.049$ for $k < 0$, and set $q_0 := 0.107$, $\rho_0 := 0.25$, $L_* := 243\pi b_*^2 T_*/(2C_*) < \cK_*$, and
+\begin{equation}\label{eq:Dp-def}
+ D_p := 243\pi b^2\Bigl(W_p - \sum_{j=1}^2 \gamma(k_j)f_j\Bigr) - \cK_* \chi.
+\end{equation}
+Since $\gamma(k_j)f_j$ cancels vertex by vertex across the full unsymmetrized orbit and $F = 3M_{\mathrm{tot}}$, $s = 9b/2$, summing \eqref{eq:Dp-def} over all gaps gives the exact global identity
+\begin{equation}\label{eq:Dp-sum}
+ \sum D_p = 2\pi(\cK - \cK_*).
+\end{equation}
+
+\subsection{Proof of Theorem~\ref{thm:main}}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Parts~(1) and (2) (existence and the unique triangular root with $\cK_*$ bounds) are established in Theorem~\ref{thm:struct} and Section~\ref{sec:sym} (via Proposition~\ref{prop:cert-D}). For global optimality and Part~(3), fix any global minimizer $K \in \mathcal{C}_2$ (so $\cK \le \cK_*$, all components are regular arcs with $T \le 1$, and every gap with $z > 0$ lies in $\cD$ by Lemma~\ref{lem:lowT-dom}). Note that since $T \le 1$ holds globally at every gap of $K$, the reverse-step phase discard in Proposition~\ref{prop:cert-E} applies validly across the entire orbit.
+
+By Proposition~\ref{prop:cert-E}, every gap with $z > 0$ in $\cD$ satisfies:
+\begin{enumerate}
+\item[(i)] If $k_2 < 0$, then $D_p > 0$ and $D_p + \rho_0\chi > 0$; if also $k_1 \ge q_0$, then $D_p + \rho_0\chi > \pi\rho_0$.
+\item[(ii)] If $k_2 \ge 0$, then $D_p + \rho_0\chi > 0$; if $\chi \ge \pi/2$, then $D_p + \rho_0\chi > 1.6$; if $k_2 \le 0.09 \le k_1$, then $D_p + \rho_0\chi > 0.8 > \pi\rho_0$; and if $k_1 \le 0.09$, then $D_p > 0$.
+\item[(iii)] If $0.09 \le k_2 \le q_0$, then $D_p + \rho_0\chi > \pi\rho_0$.
+\item[(iv)] If $k_2 \ge 0.09$, then $D_p \ge (L_* - \cK_*)(\chi - \pi/3)$, with equality if and only if $(b,z,u,x,l) = (b_*,z_*,u_*,0,1)$.
+\end{enumerate}
+At a degenerate step $z=0$, we have $k_1=k_2=0$ and $D_p = \chi = 0$, so such a step cannot cross the threshold $q_0 = 0.107$. Whenever $k_2 \ge 0$ and $z > 0$, we have $l > u > 0$ and $0 < \chi < \pi$.
+
+Thus every gap satisfies $D_p + \rho_0\chi \ge 0$ (strictly for $z>0$), and every crossing of the threshold $q_0$ satisfies $D_p + \rho_0\chi > \pi\rho_0$ (by (i), (ii), or (iii)).
+\begin{itemize}
+\item \emph{No mixed-threshold orbit:} If some vertex had $k < q_0$ and another had $k \ge q_0$, there would be at least two crossings of $q_0$, giving $\sum (D_p + \rho_0\chi) > 2\pi\rho_0$, hence $\sum D_p > 0$, contradicting \eqref{eq:Dp-sum} and $\cK \le \cK_*$.
+\item \emph{Not all vertices below $q_0$:} If every vertex had $k < q_0$, then every gap with $z > 0$ would satisfy $D_p > 0$: by (i) when $k_2 < 0$, by (ii) when $0 \le k_2 \le k_1 \le 0.09$, and in the remaining nonnegative cases ($0 \le k_2 \le 0.09 < k_1 < q_0$ or $0.09 \le k_2 \le k_1 < q_0$) because $D_p + \chi/4 > \min(0.8, \pi/4) = \pi/4$ and $\chi < \pi$ give $D_p > (\pi-\chi)/4 > 0$. Since $\sum\chi = 2\pi$, at least one gap has $z > 0$, giving $\sum D_p > 0$, contradiction.
+\end{itemize}
+Hence every vertex satisfies $k \ge q_0 = 0.107 > 0.09$, and in particular every step has $z > 0$ and $0 < \chi < \pi$. Recall $2n_0 \ge 4$ steps in total.
+\begin{itemize}
+\item \emph{Four steps ($n_0 = 2$):} Since $\sum\chi = 2\pi$, at least one step has $\chi \ge \pi/2$; by (ii), $\sum(D_p + \rho_0\chi) > 1.6 > \pi/2 = 2\pi\rho_0$, so $\sum D_p > 0$, contradiction.
+\item \emph{Six or more steps ($n_0 \ge 3$):} Summing (iv) over all $2n_0$ steps gives
+\[
+ 2\pi(\cK - \cK_*) = \sum_{i=1}^{2n_0} D_p \ge (L_* - \cK_*)\Bigl(2\pi - \frac{2n_0\pi}{3}\Bigr) = (\cK_* - L_*)\frac{2(n_0-3)\pi}{3} \ge 0.
+\]
+Since $\cK_* > L_*$ and $\cK \le \cK_*$, we conclude $\cK = \cK_*$, $n_0 = 3$, and equality holds in (iv) on all six gaps.
+\end{itemize}
+Therefore every gap has $(b,z,u,x,l) = (b_*,z_*,u_*,0,1)$ and $\chi = \pi/3$. By \eqref{eq:T-def}, all six vertices lie at equal radius $z_*/\sin(\pi/6) = 2z_*$, spaced by $\pi/3$; by \eqref{eq:omega-chi} and oddness in \eqref{eq:primitives}, every arc is symmetric about its vertex axis and matches the unique $n_0 = 3$ curved-triangle reconstruction of Section~\ref{sec:sym} up to Euclidean similarity and exchange of the two planes.
+\end{proof}
+
+\section{Certified rational and interval-arithmetic verifications}\label{sec:cert}
+
+Every finite-dimensional inequality used in Sections~\ref{sec:no-atoms}--\ref{sec:lowT} is established by self-contained Python exact-rational scripts and C++20 IEEE-754 binary64 outward-rounded interval programs compiled with \texttt{-std=c++20 -O3 -fno-fast-math -ffp-contract=off -UNDEBUG} (no fast math, no fused multiply-add contraction, all assertions active, no library transcendentals). Every binary64 elementary operation and square root is widened to its immediate exterior neighbor via \texttt{std::bit\_cast}. Arctangents use monotonicity, reciprocal reduction to $|x|\le 1$, two half-angle reductions to $|u| \le \tan(\pi/16) < 0.199$, and $14$ alternating series terms with certified truncation error $< 4(0.2)^{29}/29 < 10^{-20}$. The constant $\pi$ is enclosed in exact rationals by Machin's identity.
+
+All one-dimensional integrals in \eqref{eq:primitives} and Section~\ref{sec:highT} use $12$-point Gauss--Legendre quadrature on $n$ equal subpanels of $[0,1]$. The six positive roots of $P_{12}$ and their weights $(1-x^2)/(72 P_{11}(x)^2)$ are bracketed in exact rationals using the Legendre recurrence and $|P_{11}'| \le 121$, then verified to lie strictly between the adjacent binary64 neighbors of the tabulated hex constants. For an integrand analytic and bounded in modulus by $B_*$ on the complex disk of radius $r_*$ about each $s_0 \in [0,1]$, the Hermite divided-difference remainder gives absolute quadrature error at most
+\[
+ B_* \frac{(12!)^4}{25(24!)^2}(n r_*)^{-24} < 5.5 \times 10^{-15}\, B_* (n r_*)^{-24}
+\]
+(valid for complex-valued integrands and hence for parameter derivatives via Cauchy's estimate).
+
+\begin{proposition}[Scalar, quadrature, and triangular-root certificates: \texttt{replay/D}]\label{prop:cert-D}
+On $0.249 \le a \le 0.30$, $-0.2 \le K \le 1.8$, $|v| \le 1.6$ with complex step radius $r_* = 0.10$ in $s_0$ and $10^{-4}$ in $(a,K,v)$ (direction coordinates $\le 10$), we have $|R^2/R_0^2 - 1| < 0.58$, $|R| > 0.64 R_0$, and moduli of the three integrands $(\tau',N',M')$ bounded by $4.0, 2.0, 2.6$ (conservatively inflated to $20, 100, 20$, and by $10^4$ for parameter derivatives). Using these rigorous bounds:
+\begin{enumerate}
+\item On $s \in (9/4,3)$, $y_0 \in (0,1/8)$, $\Delta \ge 0$, $Z^2 \ge 0$, the scripts \texttt{scalar\_checks} and \texttt{geometry\_checks} together with \texttt{bounds.cc} ($1{,}600$ upper-$s$ cells and $9{,}000$ $b$-cells) certify \eqref{eq:lowT-scalar}, \eqref{eq:u-bound-low}, and all three lower sums of Lemma~\ref{lem:lowT-dom} ($500$ subintervals each; certified lower bounds $0.04067 > 0.036$, $0.03763 > 0.036$, and pairwise sum $> 0.036$ across $624 \le j \le 850$).
+\item Program \texttt{certify.cc} ($20 \times 81$ $(b,u)$-strips) certifies $f_u < 0$ on every possible zero cell, unique fibre root $u_*(b)$, strict monotonicity $\partial_b(H_s(b,u_*(b))) > 0$, and the exact root enclosures of Theorem~\ref{thm:main}(2) for $n_0=3$ (and unique root for $n_0=2$ in $[0.630,0.649]$, empty for $n_0\ge 4$ in $[0.630,0.639]$ across $5{,}979$ boxes).
+\end{enumerate}
+\end{proposition}
+
+\begin{proposition}[High-$T$ scalar and $768$-gon certificates: \texttt{replay/I}]\label{prop:cert-I}
+Exact integer verification of the $768$-gon certifies convexity and $\cK < 165.257$. Over $[1/2,2/3]\times[0,1/8]$, \texttt{domain.cc} ($33{,}590$ splits: $15{,}039$ discarded, $18{,}552$ certified leaves, $0$ negative-$P$ exceptions) certifies all inequalities of Lemma~\ref{lem:scalar-165257} with certified upper bound $T \le 1.111991600118 < 1.112$, together with the two variance lower integrals of Lemma~\ref{lem:highT-dom} ($0.037146 > 0.036$ and $0.027222 > 0.021$).
+\end{proposition}
+
+\begin{proposition}[Zero-width correction certificate: \texttt{replay/G}]\label{prop:cert-G}
+For the zero-width averages \eqref{eq:zero-width} on $[0.62998,0.63902]\times[0,0.1431]\times[-0.2981,0.2981]$ with complex radius $0.20$ in $s_0$ and $3\times 10^{-4}$ in $(b,t_{\mathrm{ex}},\xi)$, the integrands $U,V,O$ are analytic with modulus $< 6$, certifying inflations $3\times 10^{-7}$ ($n=3$) and $10^{-11},10^{-8},10^{-5}$ ($n=5$, orders $0,1,2$). Using second-order centered interval bounds on the binary64 box enclosing $[0.62999,0.63901]\times[0,0.143]\times[0,0.298]$ (strictly containing the needed domain $[0.630,0.639]\times[0,0.1429]\times[0,0.298]$), \texttt{hess.cc} ($62{,}147$ nodes, $31{,}074$ leaves) certifies $F_0 > 0$, $F_\xi > 0$, $k_\xi < 0$, $0.037 < h_0 < 0.047$, $|h_0 - 0.039 - 0.25 t_{\mathrm{ex}}^2| < 0.0025$, $|(h_0)_b| < 0.6$, $-0.02 < (h_0)_t < 0.11$, and on the lower branch $|\gamma - 0.038 - 0.25 t_{\mathrm{ex}}^2 - 0.38 d_0 + 0.14 d_0^2| < 0.006$, $|\gamma_b| < 1$, $0.24 < \gamma_t < 0.45$, $-0.435 < \gamma_k < -0.245$ (with one-sided/hull bounds across the joining and clipping loci).
+\end{proposition}
+
+\begin{proposition}[High-$T$ pair covers: \texttt{replay/H} and \texttt{replay/X}]\label{prop:cert-H}
+Using three semicircle charts $(x \in [0,0.8], l \ge 0)$, $(l \in [-0.6,0.6])$, and $(x \in [0,0.8], l \le 0)$ with physical-primitive inflations $3\times 10^{-7}$ ($n=6$) and $10^{-8}$ ($n=7$), \texttt{direct.cc} certifies:
+\begin{enumerate}
+\item On $0 \le u \le u_s$, $0 \le z \le 0.68$, $0 \le t_{\mathrm{ex}} \le 0.1429$, $k_2 \ge -a - 0.014$, $k_1 \le 0.85$ (modes $0$--$2$: $477{,}303 + 1{,}581 + 156{,}837 = 635{,}721$ nodes), $\partial_u S_p > 0$ on every smooth branch and one-sided switch limit.
+\item On $u_s \le u \le 0.50$, $0 \le z \le 1.55$, $0 \le t_{\mathrm{ex}} \le 0.112$, $k_2 \ge -a$, $k_1 \le 0.85$, with $z \le 0.60$ for $l < -0.60$ (modes $3$--$5$: $380{,}391 + 22{,}363 + 89{,}431 = 492{,}185$ nodes), $S_p > 0$ via centered interval bounds on the clamped Lipschitz extension.
+\end{enumerate}
+Companion check \texttt{replay/X} (\texttt{faces.cc}: $114$ face tests, $60$ coefficient boxes, $15$ scalar boxes) independently cross-checks the zero-width face identities and boundary behavior.
+\end{proposition}
+
+\begin{proposition}[$T \le 1$ pair deficit certificates: \texttt{replay/E}]\label{prop:cert-E}
+On the domain $\cD$ of \eqref{eq:D-def} (with $b$ widened to $[0.62999,0.63901]$), the five C++20 programs in \texttt{replay/E} certify items~(i)--(iv) of the proof of Theorem~\ref{thm:main}:
+\begin{enumerate}
+\item \texttt{compare.cc} ($420{,}669$ boxes, $3{,}429$ local survivors) certifies item~(ii) in full and item~(iv) outside the local window $[0.625,0.647]\times[0.112,0.132]\times[0,0.012]$ using centered bounds via \eqref{eq:dWp} (with evenness on $x=0$ and positive $z$-derivative at $z=0$).
+\item \texttt{critical.cc} ($2{,}419$ boxes) certifies that on the local window the Jacobian of $(\chi,k_1,k_2)$ in $(z,u,x)$ is nonsingular and $\partial_x(f_1-f_2) < 0$ (forcing $f_1=f_2=0$, $243\pi b^2 T/(2C) = L_*$, and $x=0$ at any nonpositive minimum), isolates all survivors inside $[0.6333,0.6336]\times[0.636,0.637]\times[0.121,0.122]$, and certifies that the interval Jacobian determinant of $(H_p, 243\pi b^2 T/(2C), f_1)$ lies in $[-56.42,-27.37]$ (excluding $0$), proving uniqueness of the equality point $(b_*,z_*,u_*,0,1)$.
+\item \texttt{extra.cc} (mode $0$: $164{,}387$ boxes for item~(iii); modes $3$--$4$: $114{,}645 + 8{,}069$ boxes for item~(i) on $l \ge u$ and $f_2 < 0.24$), \texttt{corner.cc} (for $z \le 0.001, l \le 0.02$, dividing $D_p$ by $zl$), and \texttt{turn.cc} (modes $0$--$2$: $161{,}893 + 104{,}171 + 47{,}323$ boxes for $l < 0$ and $0 \le l \le u$, dividing by $u$, discarding reverse boxes with $f_2 < -0.24001$ since no partner gap under $T \le 1$ can match $f > 0.24001$) certify items~(i) and (iii) on all remaining regions of $\cD$.
+\end{enumerate}
+\end{proposition}
+
+\section*{Verification scope}
+
+All variational, convex-analytic, Fourier, and differential-equation reductions in Sections~\ref{sec:existence}--\ref{sec:lowT} are proved in full in the text. Every finite rational and interval-arithmetic certificate in Propositions~\ref{prop:cert-D}--\ref{prop:cert-E} and Theorem~\ref{thm:no-atoms} was independently recompiled and re-executed from source under \texttt{-std=c++20 -O3 -fno-fast-math -ffp-contract=off -UNDEBUG} and Python~3 exact-integer arithmetic (8 self-contained replay modules \texttt{B, D, E, G, H, I, X, triangle}; total runtime $149\,\mathrm{s}$ on Apple silicon, all assertions passed with exit code $0$).
+
+\section*{Acknowledgements and Use of Automated Tools}
+
+The author directed the investigation, proof design, and verification and takes full responsibility for the mathematical content. Large language models and automated reasoning tools were used to assist with proof search, computational verification, and manuscript drafting. All analytic derivations, exact rational scripts, and C++20 interval-arithmetic verifiers were independently compiled and verified from source by the author.
+
+\begin{thebibliography}{9}
+\bibitem{FOQ1}
+F.~Alderliefste (coord.),
+\href{https://github.com/KokunoYumeto/forgotten-open-questions/blob/main/volume1/forgotten_open_questions_I.pdf}{\emph{Forgotten open questions I}},
+Christmas 2026, Question~20, pp.~41--42.
+
+\bibitem{Goldberg1935}
+M.~Goldberg,
+\emph{The isoperimetric problem for polyhedra},
+Tohoku Math.\ J.\ \textbf{40} (1935), 226--236.
+
+\bibitem{Schneider2014}
+R.~Schneider,
+\emph{Convex Bodies: The Brunn--Minkowski Theory},
+2nd expanded ed., Encyclopedia Math.\ Appl., vol.~151, Cambridge Univ.\ Press, Cambridge, 2014,
+\href{https://doi.org/10.1017/CBO9781139003858}{doi:10.1017/CBO9781139003858}.
+
+\bibitem{Steinitz1927}
+E.~Steinitz,
+\emph{\"Uber isoperimetrische Probleme bei konvexen Polyedern},
+J.\ Reine Angew.\ Math.\ \textbf{158} (1927), 129--153,
+\href{https://doi.org/10.1515/crll.1927.158.129}{doi:10.1515/crll.1927.158.129}.
+
+\bibitem{Steinitz1928}
+E.~Steinitz,
+\emph{\"Uber isoperimetrische Probleme bei konvexen Polyedern (Fortsetzung)},
+J.\ Reine Angew.\ Math.\ \textbf{159} (1928), 133--143,
+\href{https://doi.org/10.1515/crll.1928.159.133}{doi:10.1515/crll.1928.159.133}.
+\end{thebibliography}
+
+\end{document}
