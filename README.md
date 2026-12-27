@@ -1,6 +1,6 @@
 # The Optimal Two-Lid Convex Body: Exact Minimum of $F^3/V^2$ and Uniqueness of the Rotated Curved-Triangle Can
 
-**Alexander J. D. Russell** · [ORCID 0009-0005-1759-4460](https://orcid.org/0009-0005-1759-4460) · Version 1.0.0
+**Alexander J. D. Russell** · [ORCID 0009-0005-1759-4460](https://orcid.org/0009-0005-1759-4460) · Version 1.0.0 · Zenodo DOI: [10.5281/zenodo.25690770](https://doi.org/10.5281/zenodo.25690770)
 
 [Read the paper (PDF)](paper/twolid20.pdf) · [LaTeX source](paper/twolid20.tex) · [Verification code](code/) · [Citation metadata](ZENODO_METADATA.json)
 
